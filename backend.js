@@ -2,7 +2,7 @@
 window.BACKEND=(()=>{
  const c=window.FIREBASE_CONFIG,say=t=>Object.assign(Error(t),{say:t}),label='Google로 로그인';let auth,db,first;
  if(window.firebase&&c?.apiKey){firebase.initializeApp(c);auth=firebase.auth();auth.languageCode='ko';db=firebase.firestore();db.settings({ignoreUndefinedProperties:true,merge:true});if(c.emulator){auth.useEmulator('http://127.0.0.1:9099');db.useEmulator('127.0.0.1',8080)}first=new Promise(r=>{const o=auth.onAuthStateChanged(u=>{o();r(u)})})}
- const MSG={'auth/popup-closed-by-user':'로그인 창이 닫혔습니다. 다시 눌러 주세요.','auth/cancelled-popup-request':'','auth/popup-blocked':'로그인 창이 막혔습니다. 브라우저에서 팝업을 허용해 주세요.','auth/network-request-failed':'인터넷 연결을 확인하고 다시 로그인하세요.','auth/unauthorized-domain':'이 주소는 아직 Google 로그인에 등록되지 않았습니다.','auth/operation-not-supported-in-this-environment':'이 브라우저에서는 로그인할 수 없습니다. Chrome이나 Safari에서 열어 주세요.'};
+ const MSG={'auth/popup-closed-by-user':'로그인 창이 닫혔습니다. 다시 눌러 주세요.','auth/cancelled-popup-request':'','auth/popup-blocked':'로그인 창이 막혔습니다. 브라우저에서 팝업을 허용해 주세요.','auth/network-request-failed':'인터넷 연결을 확인하고 다시 로그인하세요.','auth/operation-not-allowed':'Google 로그인이 아직 켜지지 않았습니다.','auth/configuration-not-found':'Google 로그인이 아직 켜지지 않았습니다.','auth/unauthorized-domain':'이 주소는 아직 Google 로그인에 등록되지 않았습니다.','auth/operation-not-supported-in-this-environment':'이 브라우저에서는 로그인할 수 없습니다. Chrome이나 Safari에서 열어 주세요.'};
  // 카카오톡 같은 앱 안의 브라우저에서는 Google이 로그인을 막는다
  const inApp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(navigator.userAgent);
  async function signIn(auto){
