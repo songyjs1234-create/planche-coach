@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),DAY=864e5;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()},md=t=>{const d=new Date(t);return d.getMonth()+1+'/'+d.getDate()},ago=t=>Math.round((day(Date.now())-day(t))/DAY);
 const ls={g(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
-const DEF={days:3,mins:45,rest:120,snd:1,pace:3,hand:'o',ob:0,cm:172,eq:{},adj:{},swap:{},fav:{},b:{m:[],list:[]},rt:[],start:0,mode:'',lv:0};
+const DEF={days:3,mins:45,rest:120,snd:1,pace:3,hand:'o',ob:0,cm:172,eq:{},adj:{},swap:{},fav:{},b:{m:[],list:[]},rt:[],start:0,mode:'',lv:0,kg:70};
 let col=null,ready=false,recs=[],stage=0,view=0,pf={...DEF},T=null,ac=null,cur=null,bs=0,shown=12,saveT=0,chain=Promise.resolve(),dr;
 let auto=false,lock=null;
 const fresh=()=>{if(!auto&&dr?.day!==day(Date.now()))dr={day:day(Date.now()),done:{},pain:dr?.pain||''}};
@@ -59,11 +59,15 @@ let last3=0;
 if(Fig3){for(const i of['fig','sfig','tf','gf']){const o=$(i),c=document.createElement('canvas');c.id=i;c.className=(o.getAttribute('class')||'')+' c3';c.setAttribute('role','img');o.replaceWith(c)}
  let g=null;addEventListener('pointerdown',e=>{const c=e.target.closest?.('canvas.c3');if(c)g={c,x:e.clientX,y0:c._y??.55}});addEventListener('pointermove',e=>{if(g){g.c._y=g.y0+(e.clientX-g.x)*.012;g.c._u=1}});for(const n of['pointerup','pointercancel'])addEventListener(n,()=>g=null);
  const loop=now=>{requestAnimationFrame(loop);if(document.hidden||now-last3<32)return;last3=now;const top=T||$('sum').open||$('dlg').open;let nT=0;if(!T&&$('gate').hidden)for(const e of document.querySelectorAll('img[data-th]:not([data-ok])')){const b=e.getBoundingClientRect();if(!b.height||b.bottom<-200||b.top>innerHeight+300)continue;const u=thumb(e.dataset.th);if(u){e.src=u;e.dataset.ok=''}if(++nT>1)break}
-  for(const c of document.querySelectorAll('canvas.c3')){if(top&&c.id!=='tf')continue;if(!$('gate').hidden!==(c.id==='gf'))continue;const p=c._p||POSE[c.dataset.po];if(!p||!c.clientWidth)continue;const b=c.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)continue;
-   const dk=isDark(c),q=Math.min(2,devicePixelRatio||1),w=Math.round(c.clientWidth*q),h=Math.round(c.clientHeight*q),t=c.id==='tf'&&T?el():now/1000,yaw=(c._y??.55)+(still.matches||c._u?0:Math.sin(now/2600)*.22),k=[dk,w,h,p.s,yaw,c._g,Fig3.hand,still.matches||!p.b?0:t].join();if(k===c._k)continue;
-   if(Fig3.render(c,p,p.b&&!still.matches?mix(p,(1-Math.cos(t*Math.PI*2/(c.id==='tf'&&T?.s.pc||3)))/2):p,{yaw,guide:c._g,w,h,dark:dk}))c._k=k}};
+  for(const c of document.querySelectorAll('canvas.c3')){if(top&&c.id!=='tf')continue;if(!$('gate').hidden!==(c.id==='gf'))continue;const p=c._p||POSE[c.dataset.po],Wd=c._w;if(!p||!c.clientWidth||Wd&&now<(c._nx||0))continue;const b=c.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)continue;
+   if(Wd){const d=Wd.to-Wd.a;Wd.a=still.matches||Math.abs(d)<.004?Wd.to:Wd.a+Math.sign(d)*Math.min(Math.abs(d)*.09,.07);Wd.f?.(Wd.a,now/1000)}
+   const dk=Wd?false:isDark(c),q=Math.min(c._q??(Wd?1.75:2),devicePixelRatio||1),w=Math.round(c.clientWidth*q),h=Math.round(c.clientHeight*q),t=c.id==='tf'&&T?el():now/1000,yaw=(c._y??.55)+(still.matches||c._u?0:Math.sin(now/2600)*.22),k=[dk,w,h,p.s,yaw,c._g,Fig3.hand,still.matches||!p.b&&!Wd?0:t,Wd?.a,Wd?.mo].join();if(k===c._k)continue;
+   if(Fig3.render(c,p,p.b&&!still.matches?mix(p,(1-Math.cos(t*Math.PI*2/(c.id==='tf'&&T?.s.pc||3)))/2):p,{yaw,guide:c._g,w,h,dark:dk,...(Wd?{alt:Wd.a,mo:Wd.mo?Wd.a:null,fy:Wd.fy,zoom:Wd.zoom,t:still.matches?0:now/1000}:{})}))c._k=k;
+   if(Wd){const ms=performance.now()-now;c._nx=ms>24?now+ms*3:0;c._ms=(c._ms??ms)*.9+ms*.1;if(c._ms>30&&(c._n=(c._n||0)+1)>40){c._n=0;c._ms=15;c._q=Math.max(1,(c._q??1.75)-.35)}}}};
  requestAnimationFrame(loop);
  let was=isDark(document.body);const chk=()=>setTimeout(()=>{const d=isDark(document.body);if(d!==was){was=d;draw();drawLib()}},60);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',chk);const thO=new MutationObserver(chk);thO.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})}
+// 하늘 위 그림. to: 고도, mo: 단계 자세로 이어 움직임
+const sky=(id,o)=>{const c=$(id);if(c.tagName!=='CANVAS'){c.style.background=World.grad(o.to);o.f?.(o.to,0);return}c._w={a:c._w?.a??o.from??o.to,...o}};
 const setFig=(el,p,l)=>{if(!el)return;if(el.tagName==='CANVAS'){el._p=p;el._g=l;return}if(p.b&&!l){if(el.dataset.an===p.k)return;el.dataset.an=p.k}else delete el.dataset.an;el.setAttribute('viewBox',p.vb||'30 60 380 185');el.innerHTML=fig(p,l)};
 function isDark(e){const m=getComputedStyle(e).color.match(/[\d.]+/g)||[0];return +m[0]>120}
 const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',thC={},thumb=po=>{const dk=isDark(document.body),k=po+dk+Fig3.hand;if(k in thC)return thC[k];const p=POSE[po],c=document.createElement('canvas');return thC[k]=Fig3.render(c,p,p.b?mix(p,.8):p,{yaw:.5,w:186,h:138,dark:dk})?c.toDataURL():''};
@@ -71,13 +75,26 @@ const th=id=>{const p=POSE[X[id].po];if(p&&Fig3){const u=thC[X[id].po+isDark(doc
 const how=id=>{const x=X[id],p=POSE[x.po];return $t`<div class="how ${p?'':'no'}">${p&&Fig3?$t`<canvas class="c3" data-po="${x.po}" role="img" aria-label="${x.n} 3D 자세"></canvas>`:p?$t`<svg ${p.b?`data-an="${p.k}"`:''} viewBox="${p.vb||'30 60 380 185'}" role="img" aria-label="${x.n} 자세">${fig(p,0)}</svg>`:''}<div><ol>${x.how.map(h=>`<li>${h}</li>`).join('')}</ol><p><b>주의</b> ${x.err}</p><p><b>쉽게</b> ${x.dn}<br><b>어렵게</b> ${x.up}</p><a class="yt" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.n+$t(' 자세'))}">유튜브에서 영상 찾기</a></div></div>`};
 const html=(id,h)=>{if($(id)._h!==h){$(id).innerHTML=h;$(id)._h=h}};
 const ladder=()=>{const E=easy(),n=E?4:7,at=E?pf.lv:stage,k=E?Math.min(1,begDays()/3):passed(stage)>1?1:Math.min(.95,best(stage)/S[stage].g);return{n,at,k,p:Math.round((at+k)/n*100),E}};
+// 공중에 뜬 시간: 발이 바닥에서 떨어지는 단계(프로그부터)만 더한다
+const airOf=r=>r.type==='test'?(r.stage>0?+r.sec||0:0):Object.entries(G(r)).reduce((a,[i,v])=>a+(/^st[1-6]$/.test(i)?v.reduce((x,y)=>x+(+y||0),0):0),0);
+const air=()=>Math.round(recs.reduce((a,r)=>a+airOf(r),0)),dur=s=>s<60?$t`${s}초`:$t`${Math.floor(s/60)}분 ${s%60}초`;
+let pre=null,preT=0;const mine=()=>easy()?0:stage;
+const lite=(e,a)=>e.classList.toggle('lite',World.lite(a));
+function scrub(a){pre=a===null?null:Math.max(0,Math.min(6,a));heroSky();heroText()}
+function heroSky(){const m=pre!==null||!easy();sky('fig',{to:pre??(easy()?pf.lv*.22:stage),from:0,mo:m,fy:.55,zoom:.9,f:a=>{lite($('v-today'),a);$('alt').style.setProperty('--a',m?a/6:0)}})}
+function heroText(){const E=easy()&&pre===null,i=pre===null?mine():Math.round(pre),s=S[i],kg=World.each(i,pf.kg),R=ladder();
+ if(!E){$('nm').textContent=s.n;$('gl').textContent=pre!==null&&i!==stage?$t`통과 기준 ${s.g}초`:$t`최고 ${best(i)||0}초, 목표 ${s.g}초`}
+ $('back0').hidden=pre===null;$('back0').textContent=$t('내 단계로 돌아가기');
+ const A=$('alt');A.setAttribute('aria-valuenow',i+1);A.setAttribute('aria-valuetext',s.n);html('altt',S.map((x,j)=>`<i style="bottom:${j/6*100}%" class="${j<=mine()&&!easy()?'on':''}"></i>`).join(''));
+ html('grav',`<a href="#stage" data-g="1"><b>${kg}<small>kg</small></b><span>${$t`${E?S[0].n:s.n}에서 어깨가 견디는 힘. 팔을 앞으로 뻗어 한 손에 ${kg}kg씩 든 것과 같습니다.`}</span></a><a href="#log"><b>${dur(air())}</b><span>${$t('지금까지 공중에 뜬 시간')}</span></a><a href="#stage"><b>${R.p}<small>%</small></b><span>${R.E?$t('플란체 훈련까지'):$t('풀 플란체까지')}</span></a>`)}
+{const A=$('alt'),y=e=>{const r=A.getBoundingClientRect();return(1-(e.clientY-r.top)/r.height)*6};let on=0;A.onpointerdown=e=>{on=1;A.setPointerCapture(e.pointerId);scrub(y(e));e.preventDefault()};A.onpointermove=e=>{if(on)scrub(y(e))};A.onpointerup=A.onpointercancel=()=>{if(!on)return;on=0;scrub(Math.round(pre))};
+ A.onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();scrub(Math.round(pre??mine())+d)}};$('back0').onclick=()=>{scrub(null);drawToday()}}
 function drawToday(){
- const R=ladder();html('road',`<p><span>${R.E?$t('플란체 훈련까지'):$t('풀 플란체까지')}</span><b>${R.p}%</b></p><div aria-hidden="true">${Array.from({length:R.n},(_,i)=>`<i><u style="width:${i<R.at?100:i===R.at?R.k*100:0}%"></u></i>`).join('')}</div>`);
  const s=S[stage],w=week();
- $('nm').textContent=s.n;$('gl').textContent=$t`최고 ${best(stage)||0}초, 목표 ${s.g}초`;setFig($('fig'),POSE['st'+stage]);$('fig').setAttribute('aria-label',s.n+$t(' 옆모습'));
+ setFig($('fig'),POSE['st'+stage]);heroSky();heroText();$('fig').setAttribute('aria-label',s.n+$t(' 옆모습'));
  $('pain').value=dr.pain;$('tt').textContent=dr.pain?$t('오늘은 회복 훈련'):kind()?$t('근력 중심 훈련'):$t('홀드 중심 훈련');
  const E=easy()&&!dr.pain,B=BEG[pf.lv];for(const b of $('mode').children){b.setAttribute('aria-pressed',(b.dataset.mode==='easy')===easy());b.disabled=!ready}
- if(easy()){$('nm').textContent=B.n;$('gl').textContent=$t`${pf.lv+1}/4단계, ${Math.min(3,begDays())}/3번 완료`;setFig($('fig'),POSE[X[B.l[1][0]].po]);$('fig').setAttribute('aria-label',X[B.l[1][0]].n+$t(' 시범'));if(!dr.pain)$('tt').textContent=$t('오늘 할 운동')}
+ if(easy()&&pre===null){$('nm').textContent=B.n;$('gl').textContent=$t`${pf.lv+1}/4단계, ${Math.min(3,begDays())}/3번 완료`;setFig($('fig'),POSE[X[B.l[1][0]].po]);$('fig').setAttribute('aria-label',X[B.l[1][0]].n+$t(' 시범'));if(!dr.pain)$('tt').textContent=$t('오늘 할 운동')}
  html('lvup',E?(begDays()>2?$t`<p style="margin-top:14px">3번을 채웠습니다. 편하게 느껴졌다면 올라가세요.</p>`:'')+`<div class="row" style="margin-top:12px">${pf.lv?$t('<button data-lv="-1">더 쉽게</button>'):''}<button data-lv="1" ${begDays()>2?'class="go"':''}>${pf.lv<3?(begDays()>2?BEG[pf.lv+1].n+$t(' 단계로'):$t('더 어렵게')):$t('플란체 훈련으로')}</button></div>`:fixRow());
  const last=sess().find(r=>!r.easy&&(!r.custom||r.hold>0)),g=last?ago(last.at):9,wkN=hard().filter(r=>ago(r.at)<7).length,pl=plan();
  const min=Math.round(pl.reduce((a,e)=>a+e.n*((X[e.id].k==='h'?e.v+5:e.v*pf.pace)+restOf(e)),0)/60);
@@ -88,16 +105,17 @@ function drawToday(){
 }
 const fixRow=()=>{const f=fixOf();if(!f||week()===3)return '';if(!f.off&&!plan().some(e=>e.fix))return `<div id="fix"><p><b>${$t('약점 보강')}</b><span class="dim">${$t`지난 카메라 측정에서 ${$t(WK[f.k])} 점수가 가장 낮았습니다. 오늘 들어 있는 ${X[f.id].n} 동작에 집중하세요.`}</span></p></div>`;return `<div id="fix"><p><b>${$t('약점 보강')}</b><span class="dim">${f.off?$t`${$t(WK[f.k])} 보강을 뺐습니다.`:$t`지난 카메라 측정에서 ${$t(WK[f.k])} 점수가 가장 낮아 ${X[f.id].n} 동작을 넣었습니다.`}</span></p><button data-fix="${f.off?'':esc(f.t.id)}">${f.off?$t('다시 넣기'):$t('빼기')}</button></div>`};
 function drawStage(){
- const v=S[view];$('snm').textContent=v.n;$('sds').textContent=v.d;setFig($('sfig'),POSE['st'+view],1);$('sfig').setAttribute('aria-label',v.n+$t(' 옆모습'));
+ const v=S[view];$('snm').textContent=v.n;$('sds').textContent=v.d;setFig($('sfig'),POSE['st'+view],1);sky('sfig',{to:view,mo:1,fy:.5,zoom:.86});$('sfig').setAttribute('aria-label',v.n+$t(' 옆모습'));
  $('sgl').textContent=$t`${Fig3?$t('그림을 옆으로 밀면 돌아갑니다. 붉은 곳이 힘을 쓰는 근육입니다. '):''}통과 기준은 깨끗한 자세로 ${v.g}초, 서로 다른 날 2번입니다.`;
  $('pick').textContent=view===stage?$t('지금 훈련 중인 단계'):$t('이 단계로 훈련하기');$('pick').disabled=view===stage||!ready;
- const x=$('steps').scrollLeft;html('steps',S.map((s,i)=>`<button data-v="${i}" aria-pressed="${i===view}" class="${i===stage?'on':i>stage+1?'far':''}">${th('st'+i)}<b>${s.n}</b><span>${i===stage?$t('훈련 중'):passed(i)>1?$t('통과'):$t`목표 ${s.g}초`}</span><u><i style="width:${passed(i)>1||i<stage?100:Math.min(100,best(i)/s.g*100)}%"></i></u></button>`).join(''));$('steps').scrollLeft=x;
+ const x=$('steps').scrollLeft;html('steps',S.map((s,i)=>`<button data-v="${i}" aria-pressed="${i===view}" class="${i===stage?'on':''}"><em style="background:${World.grad(i)}">${th('st'+i)}</em><b>${s.n}</b><span>${i===stage?$t('훈련 중'):passed(i)>1?$t('통과'):$t`목표 ${s.g}초`}</span><u><i style="width:${passed(i)>1||i<stage?100:Math.min(100,best(i)/s.g*100)}%"></i></u></button>`).join(''));$('steps').scrollLeft=x;
  html('hand',Object.entries(HAND).map(([k,h])=>`<button data-h="${k}" aria-pressed="${k===(HAND[pf.hand]?pf.hand:'o')}">${h[1]}</button>`).join(''));$('handt').textContent=(HAND[pf.hand]||HAND.o)[2];
  $('need').textContent=$t('먼저 갖출 것: ')+v.need;html('ss',v.ss.map((t,i)=>`<div class="step"><b>${i+1}</b><span>${t}</span></div>`).join(''));
  html('bad',v.bad.map(b=>`<div class="fix"><b>${b[0]}</b>${b[1]}</div>`).join(''));html('cue',v.c.map(c=>`<li>${c}</li>`).join(''));$('stuck').textContent=v.stuck;lean();
 }
 function lean(){ // 손을 축으로 한 무게중심 균형: 머리 8%, 몸통 50%, 팔 10%, 다리 32%
- const cm=+$('cm').value,v=S[view];$('cmv').textContent=cm+'cm';
+ const cm=+$('cm').value,v=S[view],kg=+$('kg').value;$('cmv').textContent=cm+'cm';$('kgv').textContent=kg+'kg';
+ html('gbar',S.map((s,i)=>`<div class="gb${i===view?' on':''}"><span>${s.n}</span><i><u style="width:${World.pct(i)}%;background:${World.grad(i)}"></u></i><b>${World.each(i,kg)}kg</b></div>`).join(''));$('gtx').textContent=$t`${v.n}의 어깨 부담은 풀 플란체의 약 ${World.pct(view)}%입니다. 팔을 앞으로 곧게 뻗어 한 손에 ${World.each(view,kg)}kg씩 들고 버티는 힘과 같습니다.`+(view===1?$t(' 무릎을 팔에 기대면 실제로는 더 가볍습니다.'):'');
  if(v.x===null){$('lt').textContent=$t('플란체 린은 발이 체중을 나눠 받으므로 필요한 기울기가 정해져 있지 않습니다. 어깨를 손끝보다 앞으로 보내는 것부터 시작하세요.');setFig($('lean'),POSE.st0,1);return}
  const f=x=>(-.008+.07+.32*x)/.95,L=f(v.x)*cm,arm=.33*cm,a=Math.round(Math.asin(Math.min(1,L/arm))*180/Math.PI);
  $('lt').innerHTML=view===1?$t`어깨가 손목보다 약 <b>${Math.round(L)}cm</b> 앞에 와야 균형이 잡힙니다. 팔을 굽히는 자세라 실제 위치는 차이가 클 수 있습니다.`:$t`어깨가 손목보다 약 <b>${Math.round(L)}cm</b> 앞, 팔은 수직에서 약 <b>${a}도</b> 기울어야 균형이 잡힙니다.${view<6?$t` 다음 단계는 약 ${Math.round((f(S[view+1].x)-f(v.x))*cm)}cm 더 필요합니다.`:''}`;
@@ -119,6 +137,7 @@ function insight(){const o=[],t=tests(stage),s=S[stage],b=best(stage);
  return o}
 function drawLog(){
  const c=S[stage],w7=sess().filter(r=>ago(r.at)<7);
+ $('airb').style.background=World.grad(mine());lite($('airb'),mine());$('airn').textContent=dur(air());
  html('nums',[[w7.length+(LANG==='en'?'':'회'),$t('최근 7일 훈련')],[Math.round(w7.reduce((a,r)=>a+(+r.hold||0),0))+$t('초'),$t('최근 7일 플란체 홀드')],[best(stage)+$t('초'),c.n+$t(' 최고')]].map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join(''));
  html('insight',insight().map(t=>`<p style="margin-top:14px">${esc(t)}</p>`).join(''));
  $('th').textContent=$t`${c.n}. 몸을 푼 뒤 한 번, 목표 ${c.g}초. 영상을 찍으면 자세를 확인하기 쉽습니다.`;$('f1t').textContent=stage===1?$t('두 발이 끝까지 떠 있었다'):$t('팔꿈치가 끝까지 펴져 있었다');
@@ -132,7 +151,7 @@ function drawLog(){
 const det=r=>{const g=Object.entries(G(r)).filter(([i])=>X[i]);return g.length?g.map(([i,v])=>X[i].n+' '+v.join('·')+(X[i].k==='h'?$t('초'):$t('회'))).join(', '):r.detail||''};
 const hnd=r=>HAND[r.hand]&&r.type==='test'?$t`, 손끝 ${HAND[r.hand][1]}`:'';
 const line=r=>`${md(r.at)} ${r.beg?$t('가볍게 ')+esc(BEG[r.beg-1]?.n):r.custom?esc(X[r.cam]?$t`카메라 ${X[r.cam].n}`:r.name||$t('직접 만든')):S[r.stage]?.n||''} ${r.type==='test'?$t`최대 홀드 ${esc(r.sec)}초${r.score?$t`, ${esc(r.score)}점`:r.form>=0&&r.form<3?$t` (자세 ${esc(r.form)}/3)`:''}${hnd(r)}`:$t`${r.easy?$t('회복 훈련'):$t('훈련')} ${esc(r.sets)}세트${r.rpe?$t`, 힘든 정도 ${esc(r.rpe)}`:''}${det(r)?`<br><small class="dim">${esc(det(r))}</small>`:''}${r.memo?`<br><small>${esc(r.memo)}</small>`:''}`}`;
-function drawSet(){cal();for(const k of['days','mins','rest','snd','pace'])$(k).value=pf[k];for(const k of['band','bar','pull'])$('q-'+k).checked=!!pf.eq[k];if(document.activeElement!==$('cm'))$('cm').value=pf.cm;for(const e of document.querySelectorAll('#v-set select,#v-set .chk input,#cyc,#dgo'))e.disabled=!ready}
+function drawSet(){cal();for(const k of['days','mins','rest','snd','pace'])$(k).value=pf[k];for(const k of['band','bar','pull'])$('q-'+k).checked=!!pf.eq[k];if(document.activeElement!==$('cm'))$('cm').value=pf.cm;if(document.activeElement!==$('kg'))$('kg').value=pf.kg;for(const e of document.querySelectorAll('#v-set select,#v-set .chk input,#cyc,#dgo'))e.disabled=!ready}
 const HAND={f:[12,$t('앞'),$t('손목이 가장 많이 꺾입니다. 손목이 뻐근하면 바깥으로 돌리세요.')],o:[75,$t('바깥'),$t('손목이 덜 꺾이고 손바닥 전체로 버틸 수 있습니다. 여기서 시작해 보세요.')],b:[160,$t('뒤'),$t('손목이 뒤집힌 것처럼 보이는 방향입니다. 이두와 팔꿈치 안쪽 힘줄에 부담이 커지니, 턱 플란체가 편해진 뒤 플란체 린으로 5초부터 익히세요.')]};
 function draw(){fresh();if(Fig3)Fig3.hand=(HAND[pf.hand]||HAND.o)[0];$('save').disabled=$('add').disabled=!ready;drawSet();drawToday();drawStage();drawLog();drawBuild();inst()}
 function tab(){let h=location.hash.slice(1);if(!$('v-'+h))h='today';const nav=h==='moves'?'build':h;$('v-moves').hidden=h!=='moves';for(const a of document.querySelectorAll('#tabs a')){const k=a.hash.slice(1);$('v-'+k).hidden=k!==h;k===nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}const a=$('steps').querySelector('[aria-pressed=true]');if(a)$('steps').scrollLeft=a.offsetLeft-$('steps').offsetLeft-20;scrollTo(0,0)}
@@ -150,19 +169,22 @@ async function act(b,f,out,m){b.disabled=true;let r=m;try{await f()}catch{r=FAIL
 const setStage=(i,b,out)=>{const o=stage;return act(b,async()=>{stage=i;pf.mode='pl';try{await saveProfile()}catch(e){stage=o;throw e}view=i},out,out==='dres'?S[i].n+$t(' 단계로 시작합니다.'):'')};
 // 타이머: q=[{l이름,s초(null=스톱워치),po자세,c안내,ok(초)}]
 function beep(f=880){if(!+pf.snd)return;try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.18)}catch{}}
+// 버티는 동안 음이 올라간다. 바닥을 보고 있어도 얼마나 남았는지 들린다
+let tn=null;function tone(k){if(k===null||+pf.snd!==1){if(tn){const t=tn;tn=null;try{t.g.gain.setTargetAtTime(0,ac.currentTime,.05);t.o.stop(ac.currentTime+.3)}catch{}}return}
+ try{if(!tn){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';g.gain.value=0;g.gain.setTargetAtTime(.045,ac.currentTime,.3);o.connect(g).connect(ac.destination);o.frequency.value=196;o.start();tn={o,g}}tn.o.frequency.setTargetAtTime(196*2**Math.min(1,k),ac.currentTime,.12)}catch{}}
 const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
 function say(t){if(!+pf.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=LANG==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch{}}
 const el=()=>((T.pause||Date.now())-T.at)/1000;
 function run(q){try{ac??=new AudioContext();ac.resume()}catch{}clearInterval(T?.id);const s={...q[0]};T={q,s,at:Date.now(),pause:0,old:-1};
  $('tg').textContent=s.g||'';if(s.say)say(s.say);
  $('tm').hidden=false;$('tm').className=s.rest?'rest':s.ok||s.s===null?'work':'rest';$('ts0').innerHTML=s.of?Array.from({length:s.of},(_,i)=>`<i class="${i<s.i||s.rest&&i===s.i?'f':i===s.i?'n':''}"></i>`).join(''):'';buzz(s.rest?60:[40,60,120]);$('tl').textContent=s.l;$('tc').textContent=s.c||'';$('tp').textContent=$t('일시정지');$('tx').textContent=auto?$t('훈련 종료'):$t('그만하기');$('ts').textContent=s.rep?$t('세트 끝내기'):s.s===null||s.ok?$t('내려옴'):$t('건너뛰기');$('t15').hidden=!s.rest;
- const p=POSE[s.po];$('tf').style.display=p?'':'none';if(p)setFig($('tf'),p);T.id=setInterval(tick,100);tick();$('tp').focus()}
-function tick(){if(!T||T.pause)return;const e=el(),s=T.s,fr=Math.min(1,e/(s.s||S[stage].g));$('tr').style.strokeDashoffset=s.s===null?100-fr*100:fr*100;if(s.s===null){$('tn').textContent=e.toFixed(1);return}
+ const p=POSE[s.po];$('tf').style.display=p?'':'none';if(p)setFig($('tf'),p);{const m=/^st\d$/.exec(s.po),b=m?+s.po[2]:mine();T.sky=b;T.mo=!!m&&b>0;sky('tf',{to:s.rest?Math.max(0,b-.5):b,mo:T.mo,fy:.6,zoom:.94,f:a=>lite($('tm'),a)});if($('tf')._w&&T.mo&&$('tf')._w.a<.03)$('tf')._w.a=.4}T.id=setInterval(tick,100);tick();$('tp').focus()}
+function tick(){if(!T||T.pause)return;const e=el(),s=T.s,fr=Math.min(1,e/(s.s||S[stage].g));$('tr').style.strokeDashoffset=s.s===null?100-fr*100:fr*100;$('tbar').style.setProperty('--p',fr);if(!s.rest&&$('tf')._w)$('tf')._w.to=Math.min(6,T.sky+fr*.95);tone(!s.rest&&!s.rep&&(s.ok||s.s===null)?fr:null);if(s.s===null){$('tn').textContent=e.toFixed(1);return}
  const r=Math.max(0,Math.ceil(s.s-e));if(s.rep){const c=Math.min(s.rep,Math.floor(e/s.pc)+1);if(c!==T.old&&e<s.s)beep(600);T.old=c;$('tn').textContent=c}else{if(r!==T.old&&r>0&&r<4)beep(600),buzz(20);if(s.ok&&s.s>=10&&!s.hf&&e>=s.s/2){s.hf=1;say($t('절반'))}if(s.pre&&r!==T.old&&r===5)say($t('준비'));T.old=r;$('tn').textContent=r}if(e>=s.s){beep(1100);next(s.s)}}
 function next(sec){const{q,s}=T,ok=s.ok;stop();if(ok&&sec>=1)ok(s.rep?Math.max(1,Math.min(s.rep,Math.round(sec/s.pc))):sec);if(q.length>1)run(q.slice(1));else if(s.end)s.end()}
-function stop(){clearInterval(T?.id);T=null;$('tm').hidden=true}
+function stop(){tone(null);clearInterval(T?.id);T=null;$('tm').hidden=true}
 $('ts').onclick=()=>{const e=el(),s=T.s;if(s.s===null){$('sec').value=Math.max(.5,Math.floor(e*2)/2);stop();$('tmsg').textContent=$t('시간을 확인하고 자세를 체크한 뒤 기록을 누르세요.');$('tmsg')._h=null}else if(s.ok&&e<1&&!auto)stop();else next(Math.floor(e))};
-$('tp').onclick=()=>{if(T.pause){T.at+=Date.now()-T.pause;T.pause=0;$('tp').textContent=$t('일시정지')}else{T.pause=Date.now();$('tp').textContent=$t('계속');try{speechSynthesis.cancel()}catch{}}};
+$('tp').onclick=()=>{if(T.pause){T.at+=Date.now()-T.pause;T.pause=0;$('tp').textContent=$t('일시정지')}else{tone(null);T.pause=Date.now();$('tp').textContent=$t('계속');try{speechSynthesis.cancel()}catch{}}};
 $('t15').onclick=()=>{T.s.s+=15;tick()};$('tx').onclick=()=>{const a=auto,s=T.s,e=Math.floor(el());stop();if(s.ok&&e>=1)s.ok(s.rep?Math.max(1,Math.min(s.rep,Math.round(e/s.pc))):e);endAuto();draw();if(a&&Object.keys(dr.done[K()]||{}).length)wrap(false);else cur=null};
 function endAuto(){auto=false;try{speechSynthesis.cancel()}catch{}lock?.release?.().catch(()=>{});lock=null}
 async function wake(){try{const l=await navigator.wakeLock.request('screen');if(auto)lock=l;else l.release()}catch{}}
@@ -186,7 +208,7 @@ const count=(e,to,u)=>{if(still.matches||!to){e.textContent=to+u;return}const t0
 async function wrap(full){ // 저장한 뒤 요약을 보여준다
  const c=cur,was=BD().filter(b=>b.ok).map(b=>b.n);lastRec=null;await save();cur=null;const o=lastRec;
  $('sh').textContent=!o?$t('저장하지 못했습니다'):full?$t('훈련 완료'):$t('여기까지도 충분합니다');$('sp').textContent=o?(full?$t('끝까지 해냈습니다.'):$t('한 만큼 저장했습니다.')):$t('연결을 확인하고 오늘 화면에서 다시 저장하세요.');$('sq').hidden=!o;
- if(o){const rep=Object.entries(o.g).filter(([i])=>X[i]?.k==='r').reduce((a,[,v])=>a+v.reduce((x,y)=>x+y,0),0),hs=Object.entries(o.g).filter(([i])=>X[i]?.k==='h').reduce((a,[,v])=>a+v.reduce((x,y)=>x+y,0),0),q=[[o.sets,'',$t('세트')],[rep,LANG==='en'?'':'회',$t('반복')],[hs,$t('초'),$t('버틴 시간')]];
+ if(o){const rep=Object.entries(o.g).filter(([i])=>X[i]?.k==='r').reduce((a,[,v])=>a+v.reduce((x,y)=>x+y,0),0),hs=Object.entries(o.g).filter(([i])=>X[i]?.k==='h').reduce((a,[,v])=>a+v.reduce((x,y)=>x+y,0),0),q=[[o.sets,'',$t('세트')],[rep,LANG==='en'?'':'회',$t('반복')],[hs,$t('초'),$t('버틴 시간')]],up=airOf(o),i=o.beg||o.custom&&!up?mine():o.stage;$('sair').hidden=!up;$('sair').textContent=up?$t`공중에 ${dur(Math.round(up))} 떠 있었습니다. 지금까지 모두 ${dur(air())}입니다.`:'';if(Fig3)Fig3.render($('sc'),POSE['st'+i],POSE['st'+i],{yaw:.5,w:720,h:380,alt:i,mo:i,fy:.52,zoom:.82});
   $('sn').innerHTML=q.map(x=>`<div><b></b>${x[2]}</div>`).join('');[...$('sn').querySelectorAll('b')].forEach((e,i)=>count(e,q[i][0],q[i][1]));
   const nw=BD().filter(b=>b.ok&&!was.includes(b.n));$('sb').innerHTML=nw.map(b=>$t`<p>새 배지: ${b.n}</p>`).join('');for(const b of $('sr0').children)b.setAttribute('aria-pressed','false');if(full||nw.length)confetti();else $('conf').innerHTML=''}else{$('sn').innerHTML=$('sb').innerHTML=$('conf').innerHTML=''}
  $('snx').textContent='';$('snd2').textContent=o&&!o.custom?$t`다음 훈련은 ${nextDay()}쯤이 좋습니다.`:'';$('shr').hidden=!o||!navigator.share;$('sum').dataset.c=c?1:'';$('sum').showModal()}
@@ -199,7 +221,10 @@ function adapt(o,v){ // 다시 고르면 앞의 조절을 되돌리고 새로 �
 const nextDay=()=>{const n=Math.max(2,Math.round(7/pf.days)),d=new Date(Date.now()+(easy()&&pf.days>3?1:n)*DAY);return DN(d.getDay())};
 const say2=(o,v)=>{const k=Object.keys(o.auto||{}),up=v<=6;$('snx').textContent=o.custom||o.easy?'':k.length?$t`다음에는 ${k.slice(0,2).map(i=>X[i].n).join(', ')}${k.length>2?$t` 등 ${k.length}가지`:''}를 조금 ${up?$t('늘립니다'):$t('줄입니다')}.`:v?$t('지금 양이 잘 맞습니다. 다음에도 그대로 갑니다.'):''};
 $('sr0').onclick=async e=>{const v=+e.target.dataset.rp;if(!v||!lastRec)return;for(const b of $('sr0').children)b.setAttribute('aria-pressed',b===e.target);const au=adapt(lastRec,v);lastRec={...lastRec,rpe:v,auto:au};say2(lastRec,v);prefs();const{id,...o}=lastRec;if(!o.custom)$('rpe').value=v;try{await put(id,o);draw()}catch{$('sp').textContent=FAIL}};
-$('shr').onclick=()=>{const o=lastRec;if(o)navigator.share({title:$t('플란체 코치'),text:$t`플란체 코치에서 ${o.sets}세트를 마쳤습니다. ${o.beg?BEG[o.beg-1].n:o.custom?$t('직접 만든 운동'):S[o.stage].n+$t(' 단계')} 훈련 중!`,...(window.BACKEND?{url:location.origin+location.pathname}:{})}).catch(()=>{})};
+// 공유용 그림
+async function poster(o){if(!Fig3)return null;const up=airOf(o),i=o.stage,c=document.createElement('canvas'),F='"Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif';if(!Fig3.render(c,POSE['st'+i],POSE['st'+i],{yaw:.5,w:1080,h:1350,alt:i,mo:i,fy:.68,zoom:.9}))return null;const g=c.getContext('2d');g.fillStyle=World.lite(i)?'#fff':'#1a1420';g.font='800 96px '+F;g.fillText(S[i].n,64,150);g.font='800 190px '+F;g.fillText(up?dur(Math.round(up)):$t`${o.sets}세트`,56,340);g.font='500 40px '+F;g.fillText(up?$t('오늘 공중에 뜬 시간'):$t('오늘 끝낸 세트'),64,410);g.font='600 40px '+F;g.fillText($t('플란체 코치'),64,470);
+ const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));return b&&new File([b],'planche.jpg',{type:'image/jpeg'})}
+$('shr').onclick=async()=>{const o=lastRec;if(!o)return;const f=o.beg||o.custom?null:await poster(o).catch(()=>null);navigator.share({...(f&&navigator.canShare?.({files:[f]})?{files:[f]}:{}),title:$t('플란체 코치'),text:$t`플란체 코치에서 ${o.sets}세트를 마쳤습니다. ${o.beg?BEG[o.beg-1].n:o.custom?$t('직접 만든 운동'):S[o.stage].n+$t(' 단계')} 훈련 중!`,...(window.BACKEND?{url:location.origin+location.pathname}:{})}).catch(()=>{})};
 $('sx0').onclick=()=>$('sum').close();$('sum').onclose=()=>{if($('sum').dataset.c)location.hash='log'};
 async function finish(){endAuto();say($t('훈련 끝. 수고했습니다'));await wrap(true)}
 if(window.Cam)$('man').open=false;else $('man').querySelector('summary').hidden=true;
@@ -225,7 +250,7 @@ $('steps').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=+b.datase
 $('hand').onclick=e=>{const h=e.target.dataset.h;if(h&&ready){pf.hand=h;prefs();drawLib()}};
 $('pick').onclick=e=>setStage(view,e.target,'sgl');
 $('pain').onchange=e=>{dr.pain=e.target.value;stop();keep();draw()};
-$('cm').oninput=lean;$('cm').onchange=()=>{if(ready){pf.cm=+$('cm').value;prefs()}};
+$('cm').oninput=$('kg').oninput=lean;$('kg').onchange=()=>{if(ready){pf.kg=+$('kg').value;prefs()}};$('cm').onchange=()=>{if(ready){pf.cm=+$('cm').value;prefs()}};
 for(const k of['days','mins','rest','snd','pace'])$(k).onchange=e=>{pf[k]=+e.target.value;prefs()};
 for(const k of['band','bar','pull'])$('q-'+k).onchange=e=>{pf.eq[k]=e.target.checked;prefs()};
 $('cyc').onclick=()=>{pf.start=Date.now();prefs()};
@@ -350,5 +375,7 @@ async function logout(){
  ls.s('pl-in','');gmsg('');location.hash='today';draw();drawLib();gate(true);$('gin').focus()}
 $('gin').onclick=login;$('gguest').onclick=guest;$('out').onclick=logout;
 $('mv').onclick=async()=>{const b=$('mv'),l=guestRecs(),d=ls.g('pl-data')||{},empty=!recs.length;b.disabled=true;$('omsg').textContent=$t('가져오는 중입니다.');try{for(const{id,...o}of l)await put(id,o);if(empty&&S[d.stage]&&d.stage>stage){stage=view=d.stage;await saveProfile()}$('omsg').textContent=$t`${l.length}개를 가져왔습니다.`}catch{$('omsg').textContent=FAIL}b.disabled=false;move();draw()};
-setFig($('gf'),POSE.st6);$('gf').setAttribute('aria-label',$t('플란체 자세'));loadPf();draw();drawLib();tab();gate(true);{const w=ls.g('pl-in');if(w==='guest')guest();else if(w==='me')login(true)}
+// 폰 상태줄 색을 하늘에 맞춘다
+{const old=[...document.querySelectorAll('meta[name=theme-color]')],m=document.createElement('meta');if(old.length){for(const e of old)e.remove();m.name='theme-color';document.head.append(m);const f=()=>{const a=T?$('tf')._w?.a:!$('gate').hidden?$('gf')._w?.a:!$('ob').hidden?null:!$('v-today').hidden&&scrollY<300?$('fig')._w?.a:!$('v-log').hidden&&scrollY<120?mine():null,c=a==null?getComputedStyle(document.body).backgroundColor:World.top(a);if(m.content!==c)m.content=c};f();setInterval(f,400)}}
+setFig($('gf'),POSE.st6);{let g0=0;sky('gf',{to:0,from:0,mo:1,fy:.46,zoom:.92,f:(a,t)=>{lite($('gate'),a);const c=$('gf');if(!c._w)return;g0||=t;const u=(t-g0-.8)%19;c._w.to=still.matches?6:u<0?0:u<14?Math.min(6,Math.floor(u/2)+Math.max(0,Math.min(1,(u%2-.7)/1.1))):u<16?6:Math.max(0,6-(u-16)*2.6)}})}$('gf').setAttribute('aria-label',$t('플란체 자세'));loadPf();draw();drawLib();tab();gate(true);{const w=ls.g('pl-in');if(w==='guest')guest();else if(w==='me')login(true)}
 }

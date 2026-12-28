@@ -13,8 +13,8 @@ const Fig3=(LIB=>{
  const ge=new T3.BufferGeometry();ge.setAttribute('position',new T3.BufferAttribute(pos,3));ge.setAttribute('skinIndex',new T3.BufferAttribute(si,4));ge.setAttribute('skinWeight',new T3.BufferAttribute(sw,4));ge.setAttribute('color',new T3.BufferAttribute(col,3));ge.setIndex(new T3.BufferAttribute(new Uint16Array(raw(HUMAN.i).buffer),1));ge.computeVertexNormals();
  const mat=new T3.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.04,skinning:true}),mesh=new T3.SkinnedMesh(ge,mat),NB=HUMAN.n.length,bones=HUMAN.n.map(()=>{const b=new T3.Bone();b.matrixAutoUpdate=false;sc.add(b);return b});
  mesh.bindMode='detached';mesh.bind(new T3.Skeleton(bones,bones.map(()=>new T3.Matrix4())),new T3.Matrix4());mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;sc.add(mesh);
- const cyl=new T3.CylinderGeometry(1,1,1,20),add=(g,m)=>{const o=new T3.Mesh(g,m);o.castShadow=m===prop;sc.add(o);return o},P={wall:add(new T3.BoxGeometry(1,1,1),prop),bar:add(cyl,prop),r0:add(cyl,prop),r1:add(cyl,prop),g0:add(cyl,accent),g1:add(cyl,accent)},Y=V(0,1,0);
- const mrod=(m,a,b,r)=>{const d=b.clone().sub(a),L=d.length();m.visible=true;m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(Y,d.divideScalar(L));m.scale.set(r,L,r)};
+ const cyl=new T3.CylinderGeometry(1,1,1,20),add=(g,m)=>{const o=new T3.Mesh(g,m);o.castShadow=m===prop;sc.add(o);return o},P={wall:add(new T3.BoxGeometry(1,1,1),prop),bar:add(cyl,prop),r0:add(cyl,prop),r1:add(cyl,prop),g0:add(cyl,accent),g1:add(cyl,accent)},stone=new T3.MeshStandardMaterial({roughness:.85}),pad=new T3.Mesh(new T3.CylinderGeometry(1,1,1,72),stone),Y=V(0,1,0);
+ pad.receiveShadow=true;pad.visible=false;sc.add(pad);const mrod=(m,a,b,r)=>{const d=b.clone().sub(a),L=d.length();m.visible=true;m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(Y,d.divideScalar(L));m.scale.set(r,L,r)};
  // 뼈 계산 도구
  const ID=Object.fromEntries(HUMAN.n.map((k,i)=>[k,i])),J=Object.fromEntries(Object.entries(HUMAN.j).map(([k,q])=>[k,V(...q)])),sub=(a,b)=>a.clone().sub(b),X=(a,b)=>new T3.Vector3().crossVectors(a,b),nm=v=>v.normalize(),mad=(a,d,k)=>a.clone().addScaledVector(d,k),ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
  const frame=(a,b)=>{const y=nm(a.clone()),z=nm(X(y,b)),x=X(y,z);return new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(x,y,z))},turn=(a,b,a2,b2)=>frame(a2,b2).multiply(frame(a,b).invert()),rot=(q,v)=>v.clone().applyQuaternion(q),axis=(v,a)=>new T3.Quaternion().setFromAxisAngle(v,a),I=()=>new T3.Quaternion();
@@ -31,7 +31,7 @@ const Fig3=(LIB=>{
   let th=0,off=V(),Sj=null;const sides=[['L',1],['R',-1]];
   // 팔 길이에 맞춘 어깨 중심
   const hw=grip?0:7,W0=V(h[0],G-h[1]<20?hw:G-h[1]);
-  if(anch){if(elbowG)Sj=mad(V(s.e[0],6),dir(s.e,s.s),LEN.ua);else{const a=dir(h,s.s),D=at(h).distanceTo(at(s.s)),bent=!!s.e||name==='wall';Sj=mad(W0,a,bent?Math.min(D*.93,(LEN.ua+LEN.fa)*.995):(LEN.ua+LEN.fa)*.998)}}
+  if(anch){if(elbowG)Sj=mad(V(s.e[0],6),dir(s.e,s.s),LEN.ua);else{const a=dir(h,s.s),D=at(h).distanceTo(at(s.s)),bent=!!s.e||name==='wall';Sj=mad(W0,a,s.bk!=null?Math.min(D*.93,(LEN.ua+LEN.fa)*.995)*s.bk+(LEN.ua+LEN.fa)*.998*(1-s.bk):bent?Math.min(D*.93,(LEN.ua+LEN.fa)*.995):(LEN.ua+LEN.fa)*.998)}}
   const kScap=name==='scap'?97:name==='shrug'?112:0,slip=kScap?(at(h).distanceTo(at(s.s))-kScap)*.8:0;
   function body(){
    const spin=axis(V(0,0,1),th),ax=rot(spin,dir(s.p,s.s)),fr=stack?V(0,0,1):V(-ax.y,ax.x).multiplyScalar(flip?-1:1),lat=nm(X(ax,fr)),Rb=turn(V(0,1),V(0,0,1),ax,fr);
@@ -49,8 +49,8 @@ const Fig3=(LIB=>{
    // 다리
    sides.forEach(([x,g],si)=>{const w=s.l[1]?s.l[si]:s.l[0],l3=s.l3&&s.l3[0],H=via('pelvis',pe,Rp,'thigh'+x),K2=[w[0],w[1]],F2=[w[2],w[3]],zz=stand||name==='bridge'||name==='slide'?1:0;
     const hz=(J.thighL.x)*U,kz=s.kz?s.kz+17:zz?hz:hz*.72,fz=s.kz?s.kz*.6+8:zz?hz:hz*.5;let td,sd;
-    if(l3){const a=Math.abs(l3[2]),b=Math.abs(l3[5]);td=nm(V(l3[0]-s.p[0],s.p[1]-l3[1],0));td=nm(mad(td.multiplyScalar(.74),lat,.67*g));sd=td.clone();td=rot(spin,td);sd=rot(spin,sd)}
-    else{td=dir(s.p,K2).multiplyScalar(LEN.th);td=nm(mad(td,lat,(kz-hz)*g));sd=nm(mad(dir(K2,F2).multiplyScalar(LEN.sh),lat,(fz-kz)*g));td=rot(spin,td);sd=rot(spin,sd)}
+    const lk=l3?s.l3k??1:0;if(lk<1){td=dir(s.p,K2).multiplyScalar(LEN.th);td=nm(mad(td,lat,(kz-hz)*g));sd=nm(mad(dir(K2,F2).multiplyScalar(LEN.sh),lat,(fz-kz)*g));td=rot(spin,td);sd=rot(spin,sd)}
+    if(lk){const t0=td,s0=sd;td=nm(V(l3[0]-s.p[0],s.p[1]-l3[1],0));td=nm(mad(td.multiplyScalar(.74),lat,.67*g));sd=td.clone();td=rot(spin,td);sd=rot(spin,sd);if(lk<1){td=nm(t0.multiplyScalar(1-lk).addScaledVector(td,lk));sd=nm(s0.multiplyScalar(1-lk).addScaledVector(sd,lk))}}
     let K=mad(H,td,LEN.th),A=mad(K,sd,LEN.sh);
     if(body.feet){const t=V(F2[0],16,H.z);K=ik(H,t,LEN.th,LEN.sh,V(-.3,1));td=nm(sub(K,H));const d=sub(t,K);sd=nm(d);A=mad(K,sd,LEN.sh)}
     let hin=X(td,sd);const bent=hin.length();if(bent>.01)hin.multiplyScalar(1/bent);if(hin.dot(lat)<0)hin.multiplyScalar(-1);hin=nm(mad(lat.clone().multiplyScalar(1-ss(.1,.5,bent)*.95),hin,ss(.1,.5,bent)));hin=nm(mad(hin,td,-hin.dot(td)));
@@ -106,13 +106,17 @@ const Fig3=(LIB=>{
  const opt=(p,c)=>({...c,ft:p.ft,wall:p.wall,bar:p.bar,rail:p.rail,h2:p.h2,stack:p.stack,l3:p.l3,kz:p.kz,vb:p.vb}),box=p=>{if(p._bx)return p._bx;let x0=1e9,x1=-1e9,y1=0,z1=0;for(const s of[p,p.b].filter(Boolean)){pose(opt(p,p.b?{...s,l:s.l}:s),nameOf(p),0);for(let i=0;i<n;i+=5){let x=0,y=0,z=0;for(let k=0;k<4;k++){const w=sw[i*4+k];if(!w)continue;const e=M[si[i*4+k]].elements,a=pos[i*3],b=pos[i*3+1],c=pos[i*3+2];x+=w*(e[0]*a+e[4]*b+e[8]*c+e[12]);y+=w*(e[1]*a+e[5]*b+e[9]*c+e[13]);z+=w*(e[2]*a+e[6]*b+e[10]*c+e[14])}x0=Math.min(x0,x);x1=Math.max(x1,x);y1=Math.max(y1,y);z1=Math.max(z1,Math.abs(z))}}return p._bx={cx:(x0+x1)/2,cy:y1/2,w:x1-x0+16,h:y1+14,z:z1}};
  const X_=LIB,nameOf=p=>p._n||(p._n=Object.keys(POSE).find(k=>POSE[k]===p)||''),mus=p=>{if(p._m)return p._m;const k=nameOf(p),id=Object.keys(X_).find(i=>X_[i].po===k);return p._m=(id&&X_[id].m)||['shoulders','chest','abdominals']},cv={w:0,h:0};
  // el에 그린다. yaw 0은 옆모습
- function render(el,base,cur,{yaw=.55,guide=0,w,h,dark,m}){
+ // 단계 사이 자세: 1.5면 프로그와 턱의 중간
+ api.mo=a=>{a=Math.max(0,Math.min(6,a));const i=Math.min(5,Math.floor(a)),t=a-i,A=POSE['st'+i],B=POSE['st'+(i+1)],L=(x,y)=>x.map((v,j)=>v+(y[j]-v)*t),lg=(p,k)=>p.l[1]?p.l[k]:p.l[0],E=p=>p.e||[(160+p.s[0])/2,(225+p.s[1])/2],s={s:L(A.s,B.s),p:L(A.p,B.p),l:[0,1].map(k=>L(lg(A,k),lg(B,k)))};
+  if(A.e||B.e){s.e=L(E(A),E(B));s.bk=A.e?1-t:t}const l3=A.l3||B.l3;if(l3){s.l3=l3;s.l3k=A.l3?1-t:t}const x=box(A),y=box(B),b={};for(const k in x)b[k]=x[k]+(y[k]-x[k])*t;return{s,b,n:'st'+Math.round(a),k:s.l3k||0}};
+ function render(el,base,cur,{yaw=.55,guide=0,w,h,dark,m,alt=null,mo=null,fy=.5,zoom=1,t:tm=0}){
   if(lost||!w||!h)return false;if(w>cv.w||h>cv.h){cv.w=Math.max(w,cv.w);cv.h=Math.max(h,cv.h);R.setSize(cv.w,cv.h,false)}
   if(el.width!==w||el.height!==h){el.width=w;el.height=h}
-  const b=box(base);pose(opt(base,cur),nameOf(base),guide);paint(m||mus(base),dark);
-  const yy=0,t=Math.tan(12*Math.PI/180),wide=Math.abs(Math.cos(yaw))*b.w+Math.abs(Math.sin(yaw))*b.z*1.7,dist=Math.max(b.h*.54/t,wide*(base.l3?.72:.56)/(t*w/h))+b.w*.35*Math.abs(Math.sin(yaw)),el0=base.l3?.42:.17;
-  cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(b.cx+Math.sin(yaw)*Math.cos(el0)*-dist,b.cy+Math.sin(el0)*dist,Math.cos(yaw)*Math.cos(el0)*dist);cam.lookAt(b.cx,b.cy,0);
+  const O=mo===null?null:api.mo(mo),b=O?O.b:box(base);if(O)pose(O.s,O.n,guide);else pose(opt(base,cur),nameOf(base),guide);paint(m||mus(O?POSE[O.n]:base),dark);const l3v=O?O.k:base.l3?1:0;
+  const yy=0,t=Math.tan(12*Math.PI/180),wide=Math.abs(Math.cos(yaw))*b.w+Math.abs(Math.sin(yaw))*b.z*1.7,dist=Math.max(b.h*.54/t,wide*(.56+.16*l3v)/(t*w/h))*zoom*(alt!==null&&w>h*1.2?1.4:1)+b.w*.35*Math.abs(Math.sin(yaw)),el0=.17+.25*l3v,wd=alt!==null;
+  cam.aspect=w/h;if(wd)cam.setViewOffset(w,h,0,(.5-fy)*h,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();
+  pad.visible=wd&&(O?mo>.02:alt>.05);floor.visible=!pad.visible;if(pad.visible){stone.color.setRGB(...World.stone(alt).map(v=>v/255)).convertSRGBToLinear();if(O){const y=-(1-ss(0,.4,mo))*170;pad.scale.set(54,900,54);pad.position.set(153,y-450,0)}else{pad.scale.set(b.w*.62,9,b.w*.62);pad.position.set(b.cx,-4.6,0)}}cam.position.set(b.cx+Math.sin(yaw)*Math.cos(el0)*-dist,b.cy+Math.sin(el0)*dist,Math.cos(yaw)*Math.cos(el0)*dist);cam.lookAt(b.cx,b.cy,0);
   key.target.position.set(b.cx,60,0);key.position.set(b.cx-190,430,250);prop.color.copy(dark?C(0x4a4d51):C(0xc4c2bb));floor.material.opacity=dark?.5:.2;accent.color.copy(dark?C(0xcf8490):C(0x7d1f2f));
   R.setViewport(0,0,w,h);R.setScissor(0,0,w,h);R.setScissorTest(true);R.clear();R.render(sc,cam);
-  const c=el.getContext('2d');c.clearRect(0,0,w,h);c.drawImage(R.domElement,0,cv.h-h,w,h,0,0,w,h);return true}
+  const c=el.getContext('2d');c.clearRect(0,0,w,h);if(wd)World.back(c,w,h,alt,tm,fy);c.drawImage(R.domElement,0,cv.h-h,w,h,0,0,w,h);if(wd)World.front(c,w,h,alt,tm,fy);return true}
  return Object.assign(api,{render})})(typeof X==='undefined'?{}:X);
