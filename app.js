@@ -24,6 +24,9 @@ const has=id=>X[id]&&(!X[id].q||pf.eq[X[id].q]);
 const pick=id=>{const w=pf.swap[id];if(w&&has(w))return w;return has(id)?id:(X[id].alt||[]).find(has)||id};
 const opts=id=>[id,...(X[id].alt||[])].filter(has);
 const gap=()=>{const l=sess().find(r=>ago(r.at)>0);return l?ago(l.at):0},back=()=>gap()>=10;
+// 카메라가 찾은 약점: 가장 최근 측정이 28일 안이고 약점이 남아 있을 때만 보강 운동 하나를 넣는다
+const WK={el:$t('팔꿈치 펴기'),hip:$t('엉덩이 높이'),line:$t('몸 일직선'),open:$t('무릎 떼기'),lean:$t('어깨 기울기')};
+const fixOf=()=>{const t=tests(stage).at(-1);if(!t||!WK[t.weak]||ago(t.at)>28||dr.pain||easy())return null;const id={el:stage?'st0':'scap',hip:'lean2',line:'hollow',open:'ext',lean:stage?'st0':'lean2'}[t.weak];return{t,k:t.weak,id,off:pf.nofix===t.id}};
 function plan(){
  const bk=back()&&!dr.pain?.8:1,tune=(id,n,v)=>({id,n:bk<1&&n>2?n-1:n,v:Math.max(1,Math.round((v+(pf.adj[id]||0))*bk))});
  if(dr.pain)return PAIN[dr.pain][1].map(a=>({...tune(...a),light:1}));
@@ -32,7 +35,8 @@ function plan(){
  const n=Math.min(7,Math.max(3,Math.round(45/sec)+w[2]));
  let ac=(kind()?s.b:s.a).map(([id,n,v])=>{const o=id,r=pick(id);let val=X[r].k===X[o].k?v:X[r].k==='h'?12:6;
   const st=/^st\d$/.test(r)&&best(+r[2]);if(st)val=Math.max(2,Math.round(st*.6));return{...tune(r,week()===3?Math.max(2,n-1):n,val),from:o}});
- if(pf.mins<45)ac=[ac[0],ac.at(-1)];
+ const fx=fixOf(),fe=fx&&!fx.off&&week()!==3?tune(fx.id,2,X[fx.id].k==='r'?(fx.id==='scap'?10:4):fx.id==='hollow'?20:fx.id==='st0'&&best(0)?Math.max(3,Math.round(best(0)*.6)):10):null;
+ if(pf.mins<45)ac=[ac[0],ac.at(-1)];if(fe&&fe.id!=='scap'&&!ac.some(a=>a.id===fe.id))ac.splice(1,0,{...fe,fix:1});
  const all=[{...tune('wrist',2,10),light:1},...(ac.some(a=>a.id==='scap')?[]:[{...tune('scap',2,10),light:1}]),{...tune('st'+stage,n,sec),main:1},...ac];
  if(pf.mins>45)all.push({...tune('wcurl',2,15),light:1});all.push({...tune('cool',2,30),light:1});
  return all.filter((e,i)=>all.findIndex(x=>x.id===e.id)===i);
@@ -74,7 +78,7 @@ function drawToday(){
  $('pain').value=dr.pain;$('tt').textContent=dr.pain?$t('오늘은 회복 훈련'):kind()?$t('근력 중심 훈련'):$t('홀드 중심 훈련');
  const E=easy()&&!dr.pain,B=BEG[pf.lv];for(const b of $('mode').children){b.setAttribute('aria-pressed',(b.dataset.mode==='easy')===easy());b.disabled=!ready}
  if(easy()){$('nm').textContent=B.n;$('gl').textContent=$t`${pf.lv+1}/4단계, ${Math.min(3,begDays())}/3번 완료`;setFig($('fig'),POSE[X[B.l[1][0]].po]);$('fig').setAttribute('aria-label',X[B.l[1][0]].n+$t(' 시범'));if(!dr.pain)$('tt').textContent=$t('오늘 할 운동')}
- html('lvup',E?(begDays()>2?$t`<p style="margin-top:14px">3번을 채웠습니다. 편하게 느껴졌다면 올라가세요.</p>`:'')+`<div class="row" style="margin-top:12px">${pf.lv?$t('<button data-lv="-1">더 쉽게</button>'):''}<button data-lv="1" ${begDays()>2?'class="go"':''}>${pf.lv<3?(begDays()>2?BEG[pf.lv+1].n+$t(' 단계로'):$t('더 어렵게')):$t('플란체 훈련으로')}</button></div>`:'');
+ html('lvup',E?(begDays()>2?$t`<p style="margin-top:14px">3번을 채웠습니다. 편하게 느껴졌다면 올라가세요.</p>`:'')+`<div class="row" style="margin-top:12px">${pf.lv?$t('<button data-lv="-1">더 쉽게</button>'):''}<button data-lv="1" ${begDays()>2?'class="go"':''}>${pf.lv<3?(begDays()>2?BEG[pf.lv+1].n+$t(' 단계로'):$t('더 어렵게')):$t('플란체 훈련으로')}</button></div>`:fixRow());
  const last=sess().find(r=>!r.easy&&(!r.custom||r.hold>0)),g=last?ago(last.at):9,wkN=hard().filter(r=>ago(r.at)<7).length,pl=plan();
  const min=Math.round(pl.reduce((a,e)=>a+e.n*((X[e.id].k==='h'?e.v+5:e.v*pf.pace)+restOf(e)),0)/60);
  $('note').textContent=back()&&g>0&&!dr.pain?$t`${gap()}일 만에 돌아왔습니다. 다시 온 것이 가장 중요합니다. 오늘은 양을 줄여 가볍게 시작합니다. 약 ${min}분.`:dr.pain?PAIN[dr.pain][2]+$t(' 아래 동작도 아프면 쉬세요.'):E?(g===0?$t('오늘 운동을 마쳤습니다. 잘했습니다. '):'')+B.d+$t` 약 ${min}분.`:(!last?$t('첫 훈련입니다. 끝까지 못 해도 한 만큼 저장됩니다. '):g===0?$t('오늘 훈련을 이미 저장했습니다. 내일은 쉬세요.'):g===1?$t('어제 훈련했습니다. 오늘은 쉬는 편이 좋습니다.'):wkN>=pf.days?$t`최근 7일 동안 ${wkN}번 훈련해 목표를 채웠습니다. 쉬어도 됩니다.`:tired()?$t('최근 두 번이 모두 한계에 가까웠습니다. 오늘은 버티는 시간을 줄였습니다.'):'')+(dr.pain||E?'':$t` ${w+1}주차 ${WEEK[w][0]}. ${WEEK[w][3]}`)+$t` 약 ${min}분.`;
@@ -82,6 +86,7 @@ function drawToday(){
  const open=new Set([...document.querySelectorAll('#ex details[open]')].map(e=>e.dataset.i));
  html('ex',pl.map(e=>{const x=X[e.id],u=x.k==='h'?$t('초'):$t('회'),o=e.from?opts(e.from):[];const c=Array.from({length:e.n},(_,j)=>e.id+'-'+j in d).filter(Boolean).length;return $t`<details class="ex" data-i="${e.id}"${open.has(e.id)?' open':''}><summary>${th(e.id)}${x.n}<span class="${c===e.n?'ok':''}">${c===e.n?$t('완료'):c?$t`${c}/${e.n}세트`:`${e.v}${u} × ${e.n}`}</span></summary><div class="sets">${Array.from({length:e.n},(_,j)=>{const k=e.id+'-'+j;return $t`<button data-s="${k}" class="${k in d?'on':''}" aria-pressed="${k in d}" aria-label="${x.n} ${j+1}세트">${k in d?d[k]+u:j+1}</button>`}).join('')}</div>${how(e.id)}<div class="row" style="margin-top:12px"><button data-adj="${e.id}" data-by="-1">${x.k==='h'?$t('1초'):$t('1회')} 줄이기</button><button data-adj="${e.id}" data-by="1">${x.k==='h'?$t('1초'):$t('1회')} 늘리기</button>${o.length>1?$t`<button data-swap="${e.from}">다른 동작으로</button>`:''}</div></details>`}).join(''));
 }
+const fixRow=()=>{const f=fixOf();if(!f||week()===3)return '';if(!f.off&&!plan().some(e=>e.fix))return `<div id="fix"><p><b>${$t('약점 보강')}</b><span class="dim">${$t`지난 카메라 측정에서 ${$t(WK[f.k])} 점수가 가장 낮았습니다. 오늘 들어 있는 ${X[f.id].n} 동작에 집중하세요.`}</span></p></div>`;return `<div id="fix"><p><b>${$t('약점 보강')}</b><span class="dim">${f.off?$t`${$t(WK[f.k])} 보강을 뺐습니다.`:$t`지난 카메라 측정에서 ${$t(WK[f.k])} 점수가 가장 낮아 ${X[f.id].n} 동작을 넣었습니다.`}</span></p><button data-fix="${f.off?'':esc(f.t.id)}">${f.off?$t('다시 넣기'):$t('빼기')}</button></div>`};
 function drawStage(){
  const v=S[view];$('snm').textContent=v.n;$('sds').textContent=v.d;setFig($('sfig'),POSE['st'+view],1);$('sfig').setAttribute('aria-label',v.n+$t(' 옆모습'));
  $('sgl').textContent=$t`${Fig3?$t('그림을 옆으로 밀면 돌아갑니다. 붉은 곳이 힘을 쓰는 근육입니다. '):''}통과 기준은 깨끗한 자세로 ${v.g}초, 서로 다른 날 2번입니다.`;
@@ -118,7 +123,7 @@ function drawLog(){
  html('insight',insight().map(t=>`<p style="margin-top:14px">${esc(t)}</p>`).join(''));
  $('th').textContent=$t`${c.n}. 몸을 푼 뒤 한 번, 목표 ${c.g}초. 영상을 찍으면 자세를 확인하기 쉽습니다.`;$('f1t').textContent=stage===1?$t('두 발이 끝까지 떠 있었다'):$t('팔꿈치가 끝까지 펴져 있었다');
  const t=tests(stage).slice(-8),mx=Math.max(c.g,...t.map(r=>+r.sec));$('ct').textContent=$t`${c.n} 변화 (목표 ${c.g}초)`;
- html('chart',t.length?line2(t,c.g)+$t('<p class="dim" style="margin-top:8px"><small>버건디색은 깨끗한 자세로 기준을 넘긴 기록</small></p>'):$t('<p style="margin-top:8px">첫 기록을 재면 여기에 변화가 쌓입니다.</p>'));
+ html('chart',t.length?line2(t,c.g)+$t('<p class="dim" style="margin-top:8px"><small>붉은색은 깨끗한 자세로 기준을 넘긴 기록</small></p>'):$t('<p style="margin-top:8px">첫 기록을 재면 여기에 변화가 쌓입니다.</p>'));
  const p=passed(stage);html('tmsg',p>1&&stage<6?$t`기준을 두 번 넘겼습니다. <button id="up" class="go">${S[stage+1].n} 시작</button>`:p>1?$t('풀 플란체 완성입니다.'):p?$t('기준 통과 1번. 다른 날 한 번 더 넘기면 다음 단계입니다.'):'');
  compare();drawStats();
  html('bests',S.map((s,i)=>$t`<div class="bar" style="grid-template-columns:104px minmax(0,1fr) 72px"><span>${s.n}</span><i class="${passed(i)>1?'ok':''}" style="width:${Math.min(100,best(i)/s.g*100)}%"></i><b>${best(i)}/${s.g}초</b></div>`).join(''));
@@ -164,7 +169,7 @@ async function wake(){try{const l=await navigator.wakeLock.request('screen');if(
 document.addEventListener('visibilitychange',()=>{if(auto&&!document.hidden)wake()});
 $('auto').onclick=()=>start(null);
 $('mode').onclick=e=>{const m=e.target.dataset.mode;if(m&&ready){pf.mode=m;prefs()}};
-$('lvup').onclick=e=>{const v=+e.target.dataset.lv;if(!v||!ready)return;if(pf.lv+v>3)pf.mode='pl';else pf.lv=Math.max(0,pf.lv+v);prefs();scrollTo(0,0)};
+$('lvup').onclick=e=>{if('fix'in e.target.dataset&&ready){pf.nofix=e.target.dataset.fix;return prefs()}const v=+e.target.dataset.lv;if(!v||!ready)return;if(pf.lv+v>3)pf.mode='pl';else pf.lv=Math.max(0,pf.lv+v);prefs();scrollTo(0,0)};
 function start(c){ // 남은 세트를 하나의 타이머 줄로 잇는다. 횟수 운동은 1회 3초 박자
  fresh();cur=c;const k=K(),d=dr.done[k]??={},all=P().flatMap(e=>Array.from({length:e.n},(_,j)=>({e,j}))),todo=all.filter(a=>!(a.e.id+'-'+a.j in d));if(!todo.length)return;
  const name=a=>$t`${X[a.e.id].n} ${a.j+1}세트`,amt=a=>a.e.v+(X[a.e.id].k==='h'?$t('초'):$t('회')),first=todo[0],q=[{l:$t('곧 시작: ')+name(first),s:10,rest:1,pre:1,po:X[first.e.id].po,c:X[first.e.id].how[0],say:`${name(first)}, ${amt(first)}`}];
