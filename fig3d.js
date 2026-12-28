@@ -25,7 +25,7 @@ const Fig3=(LIB=>{
  const v0=V(),low=t=>{let by=1e9,bx=0;for(const[i,tr]of smp){if(t&&!tr)continue;let x=0,y=0;v0.set(pos[i*3],pos[i*3+1],pos[i*3+2]);for(let k=0;k<4;k++){const w=sw[i*4+k];if(!w)continue;const e=M[si[i*4+k]].elements;x+=w*(e[0]*v0.x+e[4]*v0.y+e[8]*v0.z+e[12]);y+=w*(e[1]*v0.x+e[5]*v0.y+e[9]*v0.z+e[13])}if(y<by){by=y;bx=x}}return[by,bx]};
  const ik=(a,t,l1,l2,pole)=>{const d=sub(t,a),L=Math.min(d.length(),(l1+l2)*.9995);nm(d);const c=(l1*l1+L*L-l2*l2)/(2*l1*L),p=mad(pole,d,-pole.dot(d));nm(p);return mad(mad(a,d,l1*c),p,l1*Math.sqrt(Math.max(0,1-c*c)))};
  const flipSet=new Set(['lsit','bridge','bug','slide','hollow','twist','row','strad']),lie=new Set(['bridge','bug','slide','hollow','twist','strad','prone']);
- let S0=V();
+ let S0=V();const PL=/^(st\d|raise|tpu|ext|bpu|lean2|pppu)$/,api={hand:75}; // hand: 손끝이 앞에서 바깥으로 돌아간 각도
  function pose(s,name,guide){
   const at=q=>V(q[0],G-q[1]),dir=(a,b)=>nm(sub(at(b),at(a))),h=s.h||[160,225],flip=flipSet.has(name),lying=lie.has(name),stand=!!s.ft,stack=!!s.stack,elbowG=s.e&&s.e[1]>=220,wallH=s.wall&&Math.abs(h[0]-s.wall)<20,grip=s.bar||s.rail,anch=!lying&&!stand&&(h[1]>=210||grip);
   let th=0,off=V(),Sj=null;const sides=[['L',1],['R',-1]];
@@ -72,16 +72,17 @@ const Fig3=(LIB=>{
    if(name==='twist'){const t=V(206,84,g*7+(h[0]-214)/18*30);E=ik(S,t,LEN.ua,LEN.fa,V(-.2,-1,.9*g));W=mad(E,nm(sub(t,E)),LEN.fa)}
    else if(up){E=mad(S,V(0,1),LEN.ua);W=mad(E,V(0,1),LEN.fa)}
    else if(elbowG){E=V(s.e[0],6,stack?0:S.z);const d=nm(sub(E,S));E=mad(S,d,LEN.ua);if(E.y<5)E.y=5;W=mad(E,nm(V(-1,0,stack?0:-.12*zs)),LEN.fa)}
-   else if(anch||wallH){const t=wallH?V(s.wall+7,W0.y+0,S.z*1.02):V(W0.x,W0.y,S.z*(name==='pull'||name==='shrug'?1.45:1.04));if(kScap||name==='pull'||name==='shrug');
+   else if(anch||wallH){const t=wallH?V(s.wall+10,W0.y+0,S.z*1.02):V(W0.x,W0.y,S.z*(name==='pull'||name==='shrug'?1.45:1.04));if(kScap||name==='pull'||name==='shrug');
     const pole=name==='pull'?mad(V(-.25,-.3),V(0,0,1),zs):s.e?mad(nm(sub(at(s.e),at(s.s).add(at(h)).multiplyScalar(.5))),V(0,0,1),.45*zs):b.ax.clone().multiplyScalar(-1);E=ik(S,t,LEN.ua,LEN.fa,pole);W=mad(E,nm(sub(t,E)),LEN.fa)}
    else{const hh=h2||h,ee=s.e||[(hh[0]+s.s[0])/2,(hh[1]+s.s[1])/2],tw=name==='twist';E=mad(S,nm(mad(dir(s.s,ee),V(0,0,1),(tw?.1:.06)*zs)),LEN.ua);W=mad(E,nm(mad(dir(ee,hh),V(0,0,1),(tw?-.75:0)*zs)),LEN.fa);if(W.y<5&&!lying)W.y=5}
    const ud=nm(sub(E,S)),fd=nm(sub(W,E));let hin=X(ud,fd);const bl=hin.length(),df=b.lat.clone().multiplyScalar(-1);if(bl>.01)hin.multiplyScalar(1/bl);const k=ss(.12,.45,bl);hin=nm(df.multiplyScalar(1-k).addScaledVector(hin,k+.001));const hu=nm(mad(hin,ud,-hin.dot(ud))),hf=nm(mad(hin,fd,-hin.dot(fd)));
    const r1=nm(sub(J['fa1'+x],J['ua1'+x])),r2=nm(sub(J['hand'+x],J['fa1'+x])),rh=nm(X(r1,r2)),Ru=turn(r1,rh,ud,hu),Rf=turn(r2,rh,fd,hf);
    // 위팔 비틀림을 어깨에서 나눠 받는다
    const Ru0=new T3.Quaternion().setFromUnitVectors(rot(Rk,r1),ud).multiply(Rk);const Ra=Ru0.clone().slerp(Ru,.55);
-   const rf=nm(sub(J['fi1'+x],J['hand'+x])),ra=nm(sub(J['idx'+x],J['pky'+x])),rn=nm(X(rf,ra)).multiplyScalar(x==='L'?1:-1);// 손등 방향
+   const rf=nm(sub(J['fi1'+x],J['hand'+x])),ra=nm(sub(J['idx'+x],J['pky'+x])),rn=nm(X(rf,ra)).multiplyScalar(x==='L'?-1:1);// 손등 방향
    let fg,bk;const onF=(anch&&!grip)&&!up||elbowG&&!up;
-   if(onF){fg=V(flip||name==='hs'?1:-1,-.04,(stack?0:.22)*zs);bk=V(0,1)}
+   if(onF&&!flip&&!elbowG&&PL.test(name)){const a=api.hand*Math.PI/180;fg=V(-Math.cos(a),-.04,Math.sin(a)*zs);bk=V(0,1)}
+   else if(onF){fg=V(flip||name==='hs'?1:-1,-.04,(stack?0:.22)*zs);bk=V(0,1)}
    else if(wallH){fg=V(0,1,.1*zs);bk=V(1,0)}
    else if(s.rail){fg=V(-.12,-.97,.1*zs);bk=V(0,.1,zs)}
    else if(s.bar){fg=nm(mad(fd.clone(),b.fr,.12));bk=name==='row'?V(1,0).multiplyScalar(-1):V(1,0)}
@@ -114,4 +115,4 @@ const Fig3=(LIB=>{
   key.target.position.set(b.cx,60,0);key.position.set(b.cx-190,430,250);prop.color.copy(dark?C(0x4a4d51):C(0xc4c2bb));floor.material.opacity=dark?.5:.2;accent.color.copy(dark?C(0xcf8490):C(0x7d1f2f));
   R.setViewport(0,0,w,h);R.setScissor(0,0,w,h);R.setScissorTest(true);R.clear();R.render(sc,cam);
   const c=el.getContext('2d');c.clearRect(0,0,w,h);c.drawImage(R.domElement,0,cv.h-h,w,h,0,0,w,h);return true}
- return{render}})(typeof X==='undefined'?{}:X);
+ return Object.assign(api,{render})})(typeof X==='undefined'?{}:X);

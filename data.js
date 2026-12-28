@@ -145,3 +145,5 @@ POSE.cool={...POSE.wallp,b:null};X.cool.po='cool';X.chinrow.po='row';X.wcurl.po=
 POSE.st5.l3=[[272,119,-52,326,115,-98],[272,119,52,326,115,98]];POSE.st1.kz=25;POSE.st2.kz=8;POSE.strad.l3=[[278,220,-44,342,222,-84],[278,220,44,342,222,84]];
 POSE.bug.h2=[132,112];POSE.dip.rail=1;delete POSE.dip.bar;
 POSE.sidep={h:[92,226],e:[130,224],s:[130,170],p:[222,196],l:[[302,210,378,221]],stack:1};X.sidep.po='sidep';
+// 예전 기록을 읽을 때 쓰는 한국어 이름
+const KO_N=Object.fromEntries(Object.keys(X).map(i=>[X[i].n,i]));
