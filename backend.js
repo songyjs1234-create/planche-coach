@@ -13,4 +13,6 @@ window.BACKEND=(()=>{
  // 인터넷이 없으면 기기에 적어 두고, 연결되면 Firestore가 알아서 올린다
  const limit=p=>!navigator.onLine?(p.catch(()=>{}),Promise.resolve()):Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(Error('timeout')),12000))]);
  const wrap=q=>({doc:id=>({set:o=>limit(q.doc(id).set(o)),delete:()=>limit(q.doc(id).delete())}),onSnapshot:(f,e)=>q.onSnapshot({includeMetadataChanges:true},s=>f(s.docs.length?{docs:s.docs,metadata:{}}:s),e)});
- return{label,async use(n,auto){if(n==='user')return{id:async()=>(await signIn(auto))?.uid};if(n==='db')return db?{collection:p=>wrap(db.collection(p))}:null},signOut:async()=>auth?.signOut()}})();
+ return{label,async use(n,auto){if(n==='user')return{id:async()=>(await signIn(auto))?.uid};if(n==='db')return db?{collection:p=>wrap(db.collection(p))}:null},// 문서를 지운 뒤 계정까지 지운다. 로그인한 지 오래됐으면 본인 확인을 먼저 한다
+ async wipe(all){const u=auth.currentUser,at=(await u.getIdTokenResult()).authTime;if(Date.now()-new Date(at)>24e4)try{await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider())}catch{throw say($t('같은 계정으로 한 번 더 로그인해야 지울 수 있습니다.'))}
+  await all();await u.delete()},signOut:async()=>auth?.signOut()}})();

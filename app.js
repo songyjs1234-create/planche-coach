@@ -100,6 +100,11 @@ function lean(){ // 손을 축으로 한 무게중심 균형: 머리 8%, 몸통 
  const nx=160-109*Math.sin(a*Math.PI/180),ny=225-109*Math.cos(a*Math.PI/180),dx=nx-p.s[0],dy=ny-p.s[1],mv=q=>q.map((c,i)=>c+(i%2?dy:dx));setFig($('lean'),{s:mv(p.s),p:mv(p.p),l:p.l.map(mv)},1);
 }
 function drawLib(){const of=$('onlyf').checked,op=new Set([...document.querySelectorAll('#lib details[open]')].map(e=>e.dataset.i));const q=$('find').value.trim().toLowerCase(),t=$('part').value;html('lib',Object.keys(X).filter(i=>(!t||X[i].t===t)&&X[i].n.toLowerCase().includes(q)&&(!of||pf.fav[i])).map(i=>$t`<details class="fix" data-i="${i}"${op.has(i)?' open':''}><summary>${th(i)}${X[i].n}<span>${pf.fav[i]?$t('즐겨찾기'):X[i].t}</span></summary>${how(i)}<p class="dim" style="margin-top:10px">쓰는 근육: ${X[i].m.map(m=>MU[m]).join(', ')}</p><div class="row" style="margin-top:10px"><button data-fav="${i}">${pf.fav[i]?$t('즐겨찾기 빼기'):$t('즐겨찾기')}</button><button data-put="${i}">운동에 넣기</button></div></details>`).join('')||$t('<p>맞는 동작이 없습니다. 이름을 바꾸거나 즐겨찾기 표시를 확인하세요.</p>'))}
+function line2(t,g){const W=340,H=150,L=8,R=30,T=14,B=22,mx=Math.max(g,...t.map(r=>+r.sec))*1.12,a=t[0].at,z=t.at(-1).at,x=r=>t.length<2||z===a?W/2:L+(r.at-a)/(z-a)*(W-L-R),y=v=>H-B-v/mx*(H-B-T),pt=t.map(r=>x(r).toFixed(1)+' '+y(r.sec).toFixed(1)),l=t.at(-1);
+ return `<svg viewBox="0 0 ${W} ${H}" class="gr" role="img" aria-label="${t.map(r=>md(r.at)+' '+$t`${+r.sec}초`).join(', ')}"><path class="g" d="M0 ${y(g).toFixed(1)}H${W}"/><text x="0" y="${(y(g)-5).toFixed(1)}">${$t`목표 ${g}초`}</text>${t.length>1?`<path class="f" d="M${pt.join('L')}L${x(l).toFixed(1)} ${H-B}L${x(t[0]).toFixed(1)} ${H-B}Z"/><path class="l" d="M${pt.join('L')}"/>`:''}${t.map((r,i)=>`<circle cx="${x(r).toFixed(1)}" cy="${y(r.sec).toFixed(1)}" r="${i===t.length-1?4.5:3}" class="${r.sec>=g&&clean(r)?'ok':''}"/>`).join('')}<text class="v" x="${Math.min(W-2,x(l)+16).toFixed(1)}" y="${(y(l.sec)-10).toFixed(1)}" text-anchor="end">${$t`${+l.sec}초`}</text><text x="${x(t[0]).toFixed(1)}" y="${H-5}" text-anchor="${t.length>1?'start':'middle'}">${md(a)}</text>${t.length>1&&md(a)!==md(z)?`<text x="${x(l).toFixed(1)}" y="${H-5}" text-anchor="middle">${md(z)}</text>`:''}</svg>`}
+// 카메라로 남긴 사진: 처음과 가장 최근
+const urls={};let cmpK='';async function compare(){if(!window.Cam)return;const l=tests(stage).filter(r=>r.shot),k=l.map(r=>r.id).join();if(k===cmpK&&k)return;cmpK=k;const has=[];for(const r of l.length>1?[l[0],l.at(-1)]:l){try{const b=urls[r.id]||await Cam.shots.get(r.id);if(b)has.push([r,urls[r.id]??=URL.createObjectURL(b)])}catch{}}if(cmpK!==k)return;
+ html('cmp',has.length?`<h3>${has.length>1?$t('처음과 지금'):$t('첫 사진')}</h3><div>${has.map(([r,u])=>`<figure><img alt="${esc(S[r.stage].n)}" src="${u}"><figcaption>${md(r.at)}<b>${$t`${+r.sec}초`}</b>${r.score?$t`${+r.score}점`:''}</figcaption></figure>`).join('')}</div>${has.length<2?`<p class="dim">${$t('다음에 재면 나란히 비교해 보여 줍니다.')}</p>`:''}`:'')}
 function insight(){const o=[],t=tests(stage),s=S[stage],b=best(stage);
  if(!t.length)o.push($t`${s.n} 최대 홀드를 아직 재지 않았습니다. 재고 나면 훈련 시간이 내 기록에 맞춰집니다.`);
  else{if(ago(t.at(-1).at)>=14)o.push($t('마지막 측정이 2주 지났습니다. 쉬고 난 날 다시 재보세요.'));
@@ -113,18 +118,18 @@ function drawLog(){
  html('insight',insight().map(t=>`<p style="margin-top:14px">${esc(t)}</p>`).join(''));
  $('th').textContent=$t`${c.n}. 몸을 푼 뒤 한 번, 목표 ${c.g}초. 영상을 찍으면 자세를 확인하기 쉽습니다.`;$('f1t').textContent=stage===1?$t('두 발이 끝까지 떠 있었다'):$t('팔꿈치가 끝까지 펴져 있었다');
  const t=tests(stage).slice(-8),mx=Math.max(c.g,...t.map(r=>+r.sec));$('ct').textContent=$t`${c.n} 변화 (목표 ${c.g}초)`;
- html('chart',t.length?t.map(r=>$t`<div class="bar"><span>${md(r.at)}</span><i class="${r.sec>=c.g&&clean(r)?'ok':''}" style="width:${r.sec/mx*100}%"></i><b>${esc(r.sec)}초</b></div>`).join('')+$t('<p class="dim" style="margin-top:8px"><small>버건디색은 깨끗한 자세로 기준을 넘긴 기록</small></p>'):$t('<p style="margin-top:8px">첫 기록을 재면 여기에 변화가 쌓입니다.</p>'));
+ html('chart',t.length?line2(t,c.g)+$t('<p class="dim" style="margin-top:8px"><small>버건디색은 깨끗한 자세로 기준을 넘긴 기록</small></p>'):$t('<p style="margin-top:8px">첫 기록을 재면 여기에 변화가 쌓입니다.</p>'));
  const p=passed(stage);html('tmsg',p>1&&stage<6?$t`기준을 두 번 넘겼습니다. <button id="up" class="go">${S[stage+1].n} 시작</button>`:p>1?$t('풀 플란체 완성입니다.'):p?$t('기준 통과 1번. 다른 날 한 번 더 넘기면 다음 단계입니다.'):'');
- drawStats();
+ compare();drawStats();
  html('bests',S.map((s,i)=>$t`<div class="bar" style="grid-template-columns:104px minmax(0,1fr) 72px"><span>${s.n}</span><i class="${passed(i)>1?'ok':''}" style="width:${Math.min(100,best(i)/s.g*100)}%"></i><b>${best(i)}/${s.g}초</b></div>`).join(''));
  const al=[...recs].sort((a,b)=>b.at-a.at);html('log',al.slice(0,shown).map(r=>$t`<div><span>${line(r)}</span><span style="flex:none">${r.type==='session'&&Object.keys(G(r)).length?$t`<button data-again="${esc(r.id)}">다시 하기</button>`:''}<button data-del="${esc(r.id)}">삭제</button></span></div>`).join('')||$t('<p>아직 기록이 없습니다. 오늘 훈련을 저장하면 여기에 남습니다.</p>'));$('more').hidden=al.length<=shown;$('copy').disabled=!al.length;
 }
 const det=r=>{const g=Object.entries(G(r)).filter(([i])=>X[i]);return g.length?g.map(([i,v])=>X[i].n+' '+v.join('·')+(X[i].k==='h'?$t('초'):$t('회'))).join(', '):r.detail||''};
 const hnd=r=>HAND[r.hand]&&r.type==='test'?$t`, 손끝 ${HAND[r.hand][1]}`:'';
-const line=r=>`${md(r.at)} ${r.beg?$t('가볍게 ')+esc(BEG[r.beg-1]?.n):r.custom?esc(r.name||$t('직접 만든')):S[r.stage]?.n||''} ${r.type==='test'?$t`최대 홀드 ${esc(r.sec)}초${r.score?$t`, ${esc(r.score)}점`:r.form>=0&&r.form<3?$t` (자세 ${esc(r.form)}/3)`:''}${hnd(r)}`:$t`${r.easy?$t('회복 훈련'):$t('훈련')} ${esc(r.sets)}세트${r.rpe?$t`, 힘든 정도 ${esc(r.rpe)}`:''}${det(r)?`<br><small class="dim">${esc(det(r))}</small>`:''}${r.memo?`<br><small>${esc(r.memo)}</small>`:''}`}`;
+const line=r=>`${md(r.at)} ${r.beg?$t('가볍게 ')+esc(BEG[r.beg-1]?.n):r.custom?esc(X[r.cam]?$t`카메라 ${X[r.cam].n}`:r.name||$t('직접 만든')):S[r.stage]?.n||''} ${r.type==='test'?$t`최대 홀드 ${esc(r.sec)}초${r.score?$t`, ${esc(r.score)}점`:r.form>=0&&r.form<3?$t` (자세 ${esc(r.form)}/3)`:''}${hnd(r)}`:$t`${r.easy?$t('회복 훈련'):$t('훈련')} ${esc(r.sets)}세트${r.rpe?$t`, 힘든 정도 ${esc(r.rpe)}`:''}${det(r)?`<br><small class="dim">${esc(det(r))}</small>`:''}${r.memo?`<br><small>${esc(r.memo)}</small>`:''}`}`;
 function drawSet(){cal();for(const k of['days','mins','rest','snd','pace'])$(k).value=pf[k];for(const k of['band','bar','pull'])$('q-'+k).checked=!!pf.eq[k];if(document.activeElement!==$('cm'))$('cm').value=pf.cm;for(const e of document.querySelectorAll('#v-set select,#v-set .chk input,#cyc,#dgo'))e.disabled=!ready}
 const HAND={f:[12,$t('앞'),$t('손목이 가장 많이 꺾입니다. 손목이 뻐근하면 바깥으로 돌리세요.')],o:[75,$t('바깥'),$t('손목이 덜 꺾이고 손바닥 전체로 버틸 수 있습니다. 여기서 시작해 보세요.')],b:[160,$t('뒤'),$t('손목이 뒤집힌 것처럼 보이는 방향입니다. 이두와 팔꿈치 안쪽 힘줄에 부담이 커지니, 턱 플란체가 편해진 뒤 플란체 린으로 5초부터 익히세요.')]};
-function draw(){fresh();if(Fig3)Fig3.hand=(HAND[pf.hand]||HAND.o)[0];$('save').disabled=$('add').disabled=!ready;drawSet();drawToday();drawStage();drawLog();drawBuild()}
+function draw(){fresh();if(Fig3)Fig3.hand=(HAND[pf.hand]||HAND.o)[0];$('save').disabled=$('add').disabled=!ready;drawSet();drawToday();drawStage();drawLog();drawBuild();inst()}
 function tab(){let h=location.hash.slice(1);if(!$('v-'+h))h='today';const nav=h==='moves'?'build':h;$('v-moves').hidden=h!=='moves';for(const a of document.querySelectorAll('#tabs a')){const k=a.hash.slice(1);$('v-'+k).hidden=k!==h;k===nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}const a=$('steps').querySelector('[aria-pressed=true]');if(a)$('steps').scrollLeft=a.offsetLeft-$('steps').offsetLeft-20;scrollTo(0,0)}
 addEventListener('hashchange',tab);
 // 저장
@@ -148,7 +153,7 @@ function run(q){try{ac??=new AudioContext();ac.resume()}catch{}clearInterval(T?.
  $('tm').hidden=false;$('tm').className=s.rest?'rest':s.ok||s.s===null?'work':'rest';$('ts0').innerHTML=s.of?Array.from({length:s.of},(_,i)=>`<i class="${i<s.i||s.rest&&i===s.i?'f':i===s.i?'n':''}"></i>`).join(''):'';buzz(s.rest?60:[40,60,120]);$('tl').textContent=s.l;$('tc').textContent=s.c||'';$('tp').textContent=$t('일시정지');$('tx').textContent=auto?$t('훈련 종료'):$t('그만하기');$('ts').textContent=s.rep?$t('세트 끝내기'):s.s===null||s.ok?$t('내려옴'):$t('건너뛰기');$('t15').hidden=!s.rest;
  const p=POSE[s.po];$('tf').style.display=p?'':'none';if(p)setFig($('tf'),p);T.id=setInterval(tick,100);tick();$('tp').focus()}
 function tick(){if(!T||T.pause)return;const e=el(),s=T.s,fr=Math.min(1,e/(s.s||S[stage].g));$('tr').style.strokeDashoffset=s.s===null?100-fr*100:fr*100;if(s.s===null){$('tn').textContent=e.toFixed(1);return}
- const r=Math.max(0,Math.ceil(s.s-e));if(s.rep){const c=Math.min(s.rep,Math.floor(e/s.pc)+1);if(c!==T.old&&e<s.s)beep(600);T.old=c;$('tn').textContent=c}else{if(r!==T.old&&r>0&&r<4)beep(600),buzz(20);if(s.pre&&r!==T.old&&r===5)say($t('준비'));T.old=r;$('tn').textContent=r}if(e>=s.s){beep(1100);next(s.s)}}
+ const r=Math.max(0,Math.ceil(s.s-e));if(s.rep){const c=Math.min(s.rep,Math.floor(e/s.pc)+1);if(c!==T.old&&e<s.s)beep(600);T.old=c;$('tn').textContent=c}else{if(r!==T.old&&r>0&&r<4)beep(600),buzz(20);if(s.ok&&s.s>=10&&!s.hf&&e>=s.s/2){s.hf=1;say($t('절반'))}if(s.pre&&r!==T.old&&r===5)say($t('준비'));T.old=r;$('tn').textContent=r}if(e>=s.s){beep(1100);next(s.s)}}
 function next(sec){const{q,s}=T,ok=s.ok;stop();if(ok&&sec>=1)ok(s.rep?Math.max(1,Math.min(s.rep,Math.round(sec/s.pc))):sec);if(q.length>1)run(q.slice(1));else if(s.end)s.end()}
 function stop(){clearInterval(T?.id);T=null;$('tm').hidden=true}
 $('ts').onclick=()=>{const e=el(),s=T.s;if(s.s===null){$('sec').value=Math.max(.5,Math.floor(e*2)/2);stop();$('tmsg').textContent=$t('시간을 확인하고 자세를 체크한 뒤 기록을 누르세요.');$('tmsg')._h=null}else if(s.ok&&e<1&&!auto)stop();else next(Math.floor(e))};
@@ -192,7 +197,8 @@ $('sr0').onclick=async e=>{const v=+e.target.dataset.rp;if(!v||!lastRec)return;f
 $('shr').onclick=()=>{const o=lastRec;if(o)navigator.share({title:$t('플란체 코치'),text:$t`플란체 코치에서 ${o.sets}세트를 마쳤습니다. ${o.beg?BEG[o.beg-1].n:o.custom?$t('직접 만든 운동'):S[o.stage].n+$t(' 단계')} 훈련 중!`,...(window.BACKEND?{url:location.origin+location.pathname}:{})}).catch(()=>{})};
 $('sx0').onclick=()=>$('sum').close();$('sum').onclose=()=>{if($('sum').dataset.c)location.hash='log'};
 async function finish(){endAuto();say($t('훈련 끝. 수고했습니다'));await wrap(true)}
-if(window.Cam)for(const i of['camb','camb2']){$(i).hidden=false;$(i).onclick=()=>{if(!ready)return;try{ac??=new AudioContext();ac.resume()}catch{}Cam.open(stage,{say,beep,save:async o=>{const pb=best(o.stage),was=passed(o.stage);try{await put('t'+Date.now(),{type:'test',at:Date.now(),hand:pf.hand,...o})}catch{return FAIL}draw();location.hash='log';if(o.stage!==stage||passed(stage)===was)$('tmsg').textContent=o.form<3&&o.sec>=S[o.stage].g?$t('기록했습니다. 자세 세 가지를 모두 지켜야 통과로 셉니다.'):pb&&o.sec>pb?$t`최고 기록을 ${+(o.sec-pb).toFixed(1)}초 늘렸습니다.`:$t('기록했습니다.'),$('tmsg')._h=null;return ''}})}}
+if(window.Cam)$('man').open=false;else $('man').querySelector('summary').hidden=true;
+if(window.Cam)for(const i of['camb','camb2']){$(i).hidden=false;$(i).onclick=()=>{if(!ready)return;try{ac??=new AudioContext();ac.resume()}catch{}Cam.open(stage,{say,beep,reps:async(i,n)=>{const id='s'+day(Date.now())+'-cam'+Date.now();try{await put(id,{type:'session',at:Date.now(),stage,custom:true,cam:i,g:{[i]:[n]},easy:false,sets:1,hold:0,detail:$t`${KN[i]} ${n}회`,memo:'',rpe:0})}catch{return FAIL}draw();location.hash='log';return ''},save:async(o,ph)=>{const pb=best(o.stage),was=passed(o.stage),id='t'+Date.now();try{if(ph)await Cam.shots.put(id,ph).then(()=>o.shot=1,()=>{});await put(id,{type:'test',at:Date.now(),hand:pf.hand,...o})}catch{return FAIL}draw();location.hash='log';if(o.stage!==stage||passed(stage)===was)$('tmsg').textContent=o.form<3&&o.sec>=S[o.stage].g?$t('기록했습니다. 자세 세 가지를 모두 지켜야 통과로 셉니다.'):pb&&o.sec>pb?$t`최고 기록을 ${+(o.sec-pb).toFixed(1)}초 늘렸습니다.`:$t('기록했습니다.'),$('tmsg')._h=null;return ''}})}}
 $('sw').onclick=()=>run([{l:$t('준비'),s:5,po:'st'+stage},{l:$t('최대한 버티기'),s:null,po:'st'+stage,c:$t('자세가 무너지면 바로 내려오세요')}]);
 $('ex').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{s:id,adj,swap}=b.dataset;
  if(adj&&ready){pf.adj[adj]=Math.max(-20,Math.min(60,(pf.adj[adj]||0)+ +b.dataset.by));return prefs()}
@@ -224,7 +230,7 @@ $('dgo').onclick=e=>{let r=0,any=false;S.forEach((s,i)=>{const v=+$('dg'+i).valu
 $('more').onclick=()=>{shown+=20;drawLog()};
 $('copy').onclick=async()=>{const t=[...recs].sort((a,b)=>a.at-b.at).map(r=>[new Date(r.at).toLocaleDateString(LANG),S[r.stage]?.n,r.type==='test'?$t`최대 홀드 ${r.sec}초`:$t`훈련 ${r.sets}세트`,det(r),r.memo].filter(Boolean).join(' | ')).join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent=$t('복사했습니다')}catch{$('copy').textContent=$t('복사할 수 없습니다')}setTimeout(()=>$('copy').textContent=$t('전체 복사'),2000)};
 $('log').onclick=e=>{const ag=e.target.closest('[data-again]');if(ag)return again(ag.dataset.again);const b=e.target.closest('[data-del]');if(!b)return;if(b.textContent!==$t('정말 삭제')){b.textContent=$t('정말 삭제');$('log')._h=null;return}
- const id=b.dataset.del;act(b,()=>write(async()=>{if(col)await col.doc(id).delete();recs=recs.filter(r=>r.id!==id);if(!col)store()}),'where')};
+ const id=b.dataset.del;act(b,()=>write(async()=>{if(col)await col.doc(id).delete();recs=recs.filter(r=>r.id!==id);if(!col)store();window.Cam?.shots.del(id).catch(()=>{})}),'where')};
 const F=['sec','memo','rpe','find','rname',...S.map((_,i)=>'dg'+i)];
 window.claude?.hot?.snapshot(()=>({f:Object.fromEntries(F.map(i=>[i,$(i).value])),c:['f1','f2','f3'].filter(i=>$(i).checked)}));
 window.claude?.hot?.ready?.(d=>{for(const i of F)if(d?.f?.[i])$(i).value=d.f[i];else if(i==='sec'&&d?.sec)$(i).value=d.sec;for(const i of d?.c||[])$(i).checked=true;drawLib()});
@@ -233,6 +239,7 @@ const DW=[...(LANG==='en'?'SMTWTFS':'일월화수목금토')],DN=d=>(LANG==='en'
 function bodyMap(el,cls,btn){el.innerHTML=[0,6].map(i=>`<path class="o" d="${BODY.base[i]}"/>`).join('')+BODY.base.map((d,i)=>i%6||i>6?`<path class="z" d="${d}"/>`:'').join('')+Object.entries(BODY.m).map(([m,p])=>`<g data-m="${m}" ${btn?`role="button" tabindex="0" aria-label="${MU[m]}"`:''}>${btn?'':`<title>${MU[m]}</title>`}${p.map(d=>`<path d="${d}"/>`).join('')}</g>`).join('');paint(el,cls)}
 const paint=(el,cls)=>{for(const g of el.querySelectorAll('g')){g.setAttribute('class',cls(g.dataset.m));if(g.getAttribute('role'))g.setAttribute('aria-pressed',cls(g.dataset.m)==='on')}};
 // 예전 기록은 세부 내용 글에서 세트를 되살린다
+const KN=Object.fromEntries(Object.entries(KO_N).map(([n,i])=>[i,n]));
 const byName=KO_N,G=r=>{if(r.g)return r.g;const g={};for(const p of (r.detail||'').split(', ')){const m=/^(.+) ([\d·.]+)(초|회)$/.exec(p);if(m&&byName[m[1]])g[byName[m[1]]]=m[2].split('·').map(Number)}return g};
 function drawStats(){
  const w=$('v-log').clientWidth?$('heat').clientWidth:0;if(w){const Z=18,M=3,L=20,n=Math.max(10,Math.min(53,Math.floor((w-L)/(Z+M)))),td=new Date(),c={},te=new Set();
@@ -280,7 +287,7 @@ $('badd').onclick=()=>{$('dq').value='';drawDlg();$('dlg').showModal()};$('dq').
 $('dl').onclick=e=>{const i=e.target.dataset.x;if(i){addX(i);drawDlg()}};
 $('lib').onclick=e=>{const{fav,put:p}=e.target.dataset;if(!ready)return;if(fav){pf.fav[fav]=!pf.fav[fav];prefs();drawLib()}if(p){addX(p);e.target.textContent=$t('넣었습니다');$('lib')._h=null}};
 for(const b of $('lang').querySelectorAll('button')){b.setAttribute('aria-pressed',b.dataset.l===LANG);b.onclick=()=>b.dataset.l!==LANG&&setLang(b.dataset.l)}$('lng').value=LANG;$('lng').onchange=async e=>{const l=e.target.value;try{if(saveT){clearTimeout(saveT);saveT=0;await saveProfile()}await chain}catch{}setLang(l)};
-$('lic').textContent=LICENSE_TXT;addEventListener('hashchange',drawStats);const heatRO=new ResizeObserver(()=>drawStats());heatRO.observe($('v-log'));
+$('priv').hidden=!window.BACKEND;$('lic').textContent=LICENSE_TXT;addEventListener('hashchange',drawStats);const heatRO=new ResizeObserver(()=>drawStats());heatRO.observe($('v-log'));
 const loadPf=p=>{const c=JSON.parse(JSON.stringify(p||{}));pf={...DEF,...c,eq:{...c.eq},adj:{...c.adj},swap:{...c.swap},fav:{...c.fav},b:{m:[],list:[],...c.b},rt:c.rt||[]}};
 function local(){const d=ls.g('pl-data')||{};stage=view=S[d.stage]?d.stage:0;loadPf(d.pf);recs=d.recs||[];ready=true;draw()}
 // 처음 온 사람에게 네 가지만 묻고 시작점을 정한다
@@ -306,7 +313,7 @@ function cal(){const D={2:[1,4],3:[1,3,5],4:[1,2,4,5]}[pf.days]||[1,3,5],n=new D
 // 첫 화면: 로그인하면 내 계정에, 게스트면 이 기기에만 저장한다
 const gate=on=>{$('gate').hidden=!on;for(const e of[document.querySelector('main'),$('tabs')])e.inert=on;document.documentElement.classList.toggle('gated',on)};
 const gmsg=(t,busy)=>{$('gmsg').textContent=t;$('gin').disabled=!!busy;$('gin').textContent=busy?$t('로그인하는 중'):window.BACKEND?.label||$t('로그인')};
-const seat=(w,m)=>{who=w;loadDr();$('who').textContent=w==='guest'?$t('게스트'):$t('로그인됨');$('where').textContent=m;$('out').textContent=w==='guest'?$t('로그인하기'):$t('로그아웃');move()};
+const seat=(w,m)=>{who=w;loadDr();$('who').textContent=w==='guest'?$t('게스트'):$t('로그인됨');$('where').textContent=m;$('out').textContent=w==='guest'?$t('로그인하기'):$t('로그아웃');wipeL();move()};
 const guestRecs=()=>{const h=new Set(recs.map(x=>x.id));return who==='me'&&ready?(ls.g('pl-data')?.recs||[]).filter(x=>x?.id&&!h.has(x.id)):[]};
 function move(){const n=guestRecs().length;$('mv').hidden=!n;$('mv').textContent=$t`게스트 기록 ${n}개를 내 계정으로 가져오기`}
 function guest(){lgn++;off?.();off=null;col=null;ls.s('pl-in','guest');local();seat('guest',$t('기록이 이 기기의 브라우저에만 저장됩니다.'));view=stage;gmsg('');gate(false);draw();tab();welcome()}
@@ -322,6 +329,15 @@ async function login(auto){
    if(first){first=false;view=stage;ls.s('pl-in','me');seat('me',$t('기록은 내 계정에 비공개로 저장됩니다.'));gmsg('');gate(false);tab();draw();welcome()}else{move();draw()}},()=>{clearTimeout(slow);if(first)fail(bad);else if(live())$('where').textContent=$('msg').textContent=$t('연결이 끊겼습니다. 페이지를 다시 열어 주세요.')});
   if(live())off=un;else un?.();
  }catch(e){fail(e?.say??bad)}finally{if(!live())clearTimeout(slow)}}
+// 기록과 계정 지우기. 두 번 눌러야 지운다
+let wipeT=0;$('wipe').onclick=async e=>{const b=e.target;if(!wipeT){b.textContent=$t('한 번 더 누르면 모두 지웁니다');wipeT=setTimeout(()=>{wipeT=0;wipeL()},5000);return}clearTimeout(wipeT);wipeT=0;b.disabled=true;$('omsg').textContent=$t('지우는 중입니다.');
+ try{clearTimeout(saveT);saveT=0;const ids=recs.map(r=>r.id);if(col){if(!navigator.onLine)throw{say:$t('인터넷에 연결한 뒤 다시 해보세요.')};const c=col,all=async()=>{for(const i of[...ids,'profile'])await c.doc(i).delete()};if(window.BACKEND)await window.BACKEND.wipe(all);else await all();ls.s('pl-draft',null)}else for(const k of['pl-data','pl-draft-g'])localStorage.removeItem(k);
+  for(const i of ids)await window.Cam?.shots.del(i).catch(()=>{});b.disabled=false;ready=false;await logout();gmsg($t('모두 지웠습니다.'))}catch(x){b.disabled=false;wipeL();$('omsg').textContent=x?.say||$t('지우지 못했습니다. 잠시 뒤 다시 해보세요.')}};
+const wipeL=()=>$('wipe').textContent=who==='guest'?$t('이 기기의 기록 모두 지우기'):window.BACKEND?$t('기록과 계정 모두 지우기'):$t('기록 모두 지우기');
+// 홈 화면에 설치
+let ask=null;const solo=matchMedia('(display-mode:standalone)').matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent);
+function inst(){const can=window.BACKEND&&!solo&&(ask||ios);$('inst').hidden=!can;$('ban').hidden=!(can&&sess().length&&!ls.g('pl-ban'));for(const i of['insd','band'])$(i).textContent=ios?$t('Safari 아래쪽 공유 버튼을 누르고 홈 화면에 추가를 고르세요.'):$t('주소를 치지 않고 아이콘으로 바로 열고, 인터넷이 없어도 쓸 수 있습니다.');for(const i of['insb','banb'])$(i).hidden=ios}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;inst()});addEventListener('appinstalled',()=>{ask=null;inst()});$('insb').onclick=$('banb').onclick=async()=>{const a=ask;ask=null;await a?.prompt();inst()};$('banx').onclick=()=>{ls.s('pl-ban',1);inst()};
 async function logout(){
  $('out').disabled=true;$('omsg').textContent='';try{if(saveT){clearTimeout(saveT);saveT=0;await saveProfile()}await chain}catch{$('out').disabled=false;$('omsg').textContent=FAIL;return}$('out').disabled=false;
  lgn++;off?.();off=null;await window.BACKEND?.signOut().catch(()=>{});col=null;ready=false;recs=[];stage=view=0;loadPf();who='';cur=null;lastRec=null;bs=0;shown=12;dr={day:day(Date.now()),done:{},pain:''};
