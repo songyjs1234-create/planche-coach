@@ -64,7 +64,7 @@ const Fig3=(LIB=>{
    return{arm,lat,ax,fr,spin}}
   body.feet=false;let b=body();
   const touch=anch&&!grip&&!['hs','lsit'].includes(name)&&Math.max(...s.l.flatMap(l=>[l[1],l[3]]))>=212||name==='row';
-  if(anch){for(let i=0;i<4;i++){const[y,x]=low();if(!touch&&y>=0)break;if(Math.abs(y)<.3)break;const dx=x-Sj.x;if(Math.abs(dx)<30)break;th-=Math.max(-.2,Math.min(.2,y/dx));b=body()}}
+  if(anch&&!s.free){for(let i=0;i<4;i++){const[y,x]=low();if(!touch&&y>=0)break;if(Math.abs(y)<.3)break;const dx=x-Sj.x;if(Math.abs(dx)<30)break;th-=Math.max(-.2,Math.min(.2,y/dx));b=body()}}
   else{body.feet=name==='bridge'||name==='slide';if(body.feet)b=body();for(let i=0;i<2;i++){off.y-=low(lying)[0]-(name==='calf'?0:0);b=body()}}
   // 팔
   for(const[x,g]of sides){const S=b.arm[x].sh.clone();if(kScap)S.addScaledVector(dir(h,s.s),-slip);const zs=Math.sign(S.z)||g,up=stack&&g>0,Rk=b.arm[x].Rk;let E,W;const h2=s.h2&&g<0?s.h2:null;
@@ -109,14 +109,19 @@ const Fig3=(LIB=>{
  // 단계 사이 자세: 1.5면 프로그와 턱의 중간
  api.mo=a=>{a=Math.max(0,Math.min(6,a));const i=Math.min(5,Math.floor(a)),t=a-i,A=POSE['st'+i],B=POSE['st'+(i+1)],L=(x,y)=>x.map((v,j)=>v+(y[j]-v)*t),lg=(p,k)=>p.l[1]?p.l[k]:p.l[0],E=p=>p.e||[(160+p.s[0])/2,(225+p.s[1])/2],s={s:L(A.s,B.s),p:L(A.p,B.p),l:[0,1].map(k=>L(lg(A,k),lg(B,k)))};
   if(A.e||B.e){s.e=L(E(A),E(B));s.bk=A.e?1-t:t}const l3=A.l3||B.l3;if(l3){s.l3=l3;s.l3k=A.l3?1-t:t}const x=box(A),y=box(B),b={};for(const k in x)b[k]=x[k]+(y[k]-x[k])*t;return{s,b,n:'st'+Math.round(a),k:s.l3k||0}};
- function render(el,base,cur,{yaw=.55,guide=0,w,h,dark,m,alt=null,mo=null,fy=.5,zoom=1,t:tm=0}){
+ // 균형 실험: a는 팔 기울기, tilt는 넘어진 각도, com은 손목에서 무게중심까지 거리
+ const lm=new T3.MeshBasicMaterial({depthTest:false,transparent:true}),ball=new T3.Mesh(new T3.SphereGeometry(6.5,24,16),lm),plumb=new T3.Mesh(cyl,lm);for(const o of[ball,plumb]){o.renderOrder=9;o.visible=false;sc.add(o)}
+ api.lab=(v,{a,tilt,com})=>{const o=api.mo(v),q=o.s,dx=160-109*Math.sin(a)-q.s[0],dy=225-109*Math.cos(a)-q.s[1],c=Math.cos(tilt),n=Math.sin(tilt),R0=(x,y)=>[160+(x-160)*c-(y-225)*n,225+(x-160)*n+(y-225)*c],tr=(x,y)=>R0(x+dx,y+dy),pt=p=>p.length>2?[...tr(p[0],p[1]),...tr(p[2],p[3])]:tr(...p),cy=(q.s[1]+q.p[1])/2+dy;q.s=pt(q.s);q.p=pt(q.p);q.l=q.l.map(pt);if(q.l3)q.l3=q.l3.map(l=>{const[x,y]=tr(l[0],l[1]),[X,Y]=tr(l[3],l[4]);return[x,y,l[2],X,Y,l[5]]});q.free=1;o.com=R0(160+com,cy);return o};
+ function render(el,base,cur,{yaw=.55,guide=0,w,h,dark,m,alt=null,mo=null,fy=.5,zoom=1,t:tm=0,lab=null}){
   if(lost||!w||!h)return false;if(w>cv.w||h>cv.h){cv.w=Math.max(w,cv.w);cv.h=Math.max(h,cv.h);R.setSize(cv.w,cv.h,false)}
   if(el.width!==w||el.height!==h){el.width=w;el.height=h}
-  const O=mo===null?null:api.mo(mo),b=O?O.b:box(base);if(O)pose(O.s,O.n,guide);else pose(opt(base,cur),nameOf(base),guide);paint(m||mus(O?POSE[O.n]:base),dark);const l3v=O?O.k:base.l3?1:0;
+  const O=mo===null?null:lab?api.lab(mo,lab):api.mo(mo),b=O?O.b:box(base);if(O)pose(O.s,O.n,guide);else pose(opt(base,cur),nameOf(base),guide);paint(m||mus(O?POSE[O.n]:base),dark);const l3v=O?O.k:base.l3?1:0;
   const yy=0,t=Math.tan(12*Math.PI/180),wide=Math.abs(Math.cos(yaw))*b.w+Math.abs(Math.sin(yaw))*b.z*1.7,dist=Math.max(b.h*.54/t,wide*(.56+.16*l3v)/(t*w/h))*zoom*(alt!==null&&w>h*1.2?1.4:1)+b.w*.35*Math.abs(Math.sin(yaw)),el0=.17+.25*l3v,wd=alt!==null;
   cam.aspect=w/h;if(wd)cam.setViewOffset(w,h,0,(.5-fy)*h,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();
   pad.visible=wd&&(O?mo>.02:alt>.05);floor.visible=!pad.visible;if(pad.visible){stone.color.setRGB(...World.stone(alt).map(v=>v/255)).convertSRGBToLinear();if(O){const y=-(1-ss(0,.4,mo))*170;pad.scale.set(54,900,54);pad.position.set(153,y-450,0)}else{pad.scale.set(b.w*.62,9,b.w*.62);pad.position.set(b.cx,-4.6,0)}}cam.position.set(b.cx+Math.sin(yaw)*Math.cos(el0)*-dist,b.cy+Math.sin(el0)*dist,Math.cos(yaw)*Math.cos(el0)*dist);cam.lookAt(b.cx,b.cy,0);
   key.target.position.set(b.cx,60,0);key.position.set(b.cx-190,430,250);prop.color.copy(dark?C(0x4a4d51):C(0xc4c2bb));floor.material.opacity=dark?.5:.2;accent.color.copy(dark?C(0xcf8490):C(0x7d1f2f));
+  const Li=wd?World.light(alt):null,tc=(c,v)=>c.setRGB(v[0]/255,v[1]/255,v[2]/255).convertSRGBToLinear();if(Li){tc(key.color,Li.key);tc(hemi.color,Li.sky);tc(hemi.groundColor,Li.ground);tc(rim.color,Li.rim);rim.intensity=2.2;hemi.intensity=.62}else{key.color.set(0xfff3e4);hemi.color.set(0xffffff);hemi.groundColor.set(0x6f6a66);rim.color.set(0xdfe8ff);rim.intensity=1.2;hemi.intensity=.55}
+  ball.visible=plumb.visible=!!lab;if(lab){const p=V(O.com[0],G-O.com[1]);ball.position.copy(p);mrod(plumb,V(p.x,0),p,1.1);lm.color.copy(C(lab.ok?0x25d366:0xff4a24))}
   R.setViewport(0,0,w,h);R.setScissor(0,0,w,h);R.setScissorTest(true);R.clear();R.render(sc,cam);
   const c=el.getContext('2d');c.clearRect(0,0,w,h);if(wd)World.back(c,w,h,alt,tm,fy);c.drawImage(R.domElement,0,cv.h-h,w,h,0,0,w,h);if(wd)World.front(c,w,h,alt,tm,fy);return true}
  return Object.assign(api,{render})})(typeof X==='undefined'?{}:X);
